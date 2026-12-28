@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\SetLocale;
+use App\Support\Telegram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -14,9 +14,35 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function edit(): Response
+    public function edit(Request $request, Telegram $telegram): Response
     {
-        return Inertia::render('Profile');
+        $user = $request->user();
+
+        return Inertia::render('Profile', [
+            // An admin's Telegram is linked only by the user:admin command.
+            'telegram' => $user->is_admin || ! $telegram->ready() ? null : [
+                'connected' => $user->telegram_chat_id !== null,
+                'link' => $telegram->link($user),
+            ],
+        ]);
+    }
+
+    /** Needs the password: whoever connects a Telegram can also reset the password with it. */
+    public function connectTelegram(Request $request, Telegram $telegram): RedirectResponse
+    {
+        abort_if($request->user()->is_admin || ! $telegram->ready(), 404);
+        $request->validate(['telegram_password' => ['required', 'current_password']]);
+        $request->user()->forceFill(['telegram_code' => Str::random(40), 'telegram_code_expires_at' => now()->addHour()])->save();
+
+        return back();
+    }
+
+    public function disconnectTelegram(Request $request): RedirectResponse
+    {
+        abort_if($request->user()->is_admin, 404);
+        $request->user()->disconnectTelegram();
+
+        return back()->with('success', __('messages.saved'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -35,19 +61,7 @@ class ProfileController extends Controller
         $user = $request->user();
         $wasForced = $user->must_change_password;
 
-        $user->forceFill([
-            'password' => $data['password'],
-            'must_change_password' => false,
-            'remember_token' => Str::random(60),
-        ])->save();
-
-        // Sign out every other device.
-        if (config('session.driver') === 'database') {
-            DB::table(config('session.table'))
-                ->where('user_id', $user->id)
-                ->where('id', '!=', $request->session()->getId())
-                ->delete();
-        }
+        $user->changePassword($data['password'], keepSession: $request->session()->getId());
 
         return ($wasForced ? redirect()->route('home') : back())->with('success', __('messages.password_changed'));
     }

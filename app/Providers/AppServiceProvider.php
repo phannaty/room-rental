@@ -31,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('admin', fn ($user) => $user->is_admin);
 
         RateLimiter::for('register', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
+        RateLimiter::for('forgot', fn (Request $request) => Limit::perHour(20)->by('forgot|'.$request->ip()));
+        RateLimiter::for('forgot-code', fn (Request $request) => Limit::perHour(60)->by('forgot-code|'.$request->ip()));
         RateLimiter::for('staff', fn (Request $request) => Limit::perHour(30)->by($request->user()->id));
     }
 }

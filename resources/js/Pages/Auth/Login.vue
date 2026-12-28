@@ -17,6 +17,7 @@ const submit = () => form.post('/login', { onError: () => form.reset('password')
             </label>
             <button class="btn w-full" :disabled="form.processing">{{ t('log_in') }}</button>
         </form>
-        <p class="mt-6 text-center">{{ t('no_login_yet') }} <Link href="/register" class="link">{{ t('register') }}</Link></p>
+        <p class="mt-6 text-center"><Link href="/forgot-password" class="link">{{ t('forgot_link') }}</Link></p>
+        <p class="mt-4 text-center">{{ t('no_login_yet') }} <Link href="/register" class="link">{{ t('register') }}</Link></p>
     </GuestLayout>
 </template>

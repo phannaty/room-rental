@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuildingController;
 use App\Http\Controllers\DepositEntryController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\KhqrController;
 use App\Http\Controllers\LeaseChargeController;
@@ -33,6 +34,11 @@ Route::middleware('guest')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
     Route::get('register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:register');
+
+    Route::get('forgot-password', [ForgotPasswordController::class, 'show'])->name('password.forgot');
+    Route::post('forgot-password', [ForgotPasswordController::class, 'send'])->middleware('throttle:forgot');
+    Route::get('forgot-password/code', [ForgotPasswordController::class, 'edit'])->name('password.code');
+    Route::post('forgot-password/code', [ForgotPasswordController::class, 'update'])->middleware('throttle:forgot-code');
 });
 
 Route::middleware('auth')->group(function () {
@@ -40,6 +46,11 @@ Route::middleware('auth')->group(function () {
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit')->middleware(ResolveAccount::class.':optional');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('profile/password', [ProfileController::class, 'password'])->name('profile.password');
+
+    Route::middleware(EnsurePasswordChanged::class)->group(function () {
+        Route::post('profile/telegram', [ProfileController::class, 'connectTelegram'])->name('profile.telegram')->middleware('throttle:10,1');
+        Route::delete('profile/telegram', [ProfileController::class, 'disconnectTelegram'])->name('profile.telegram.disconnect');
+    });
 
     // Choosing a business. These also work for someone with no business yet.
     Route::middleware(EnsurePasswordChanged::class)->group(function () {

@@ -65,7 +65,7 @@ return [
     'telegram_photo_failed' => 'The invoice was sent, but the KHQR picture was not.',
     'telegram_sent' => 'Sent by Telegram.',
     'telegram_hello' => 'This bot sends room invoices. Ask your landlord for your own link to connect. Send /stop to disconnect.',
-    'telegram_bad_link' => 'This link is old or already used. Ask your landlord for a new one.',
+    'telegram_bad_link' => 'This link is old or already used. Please get a new one.',
     'telegram_joined' => 'Hello :name. You will get invoices from :business here. Send /stop to disconnect.',
     'telegram_left' => 'Disconnected. You will not get invoices here.',
     'tg_rent' => 'Rent',
@@ -81,4 +81,8 @@ return [
     'admin_code_wrong' => 'This code is wrong or too old. You can ask for a new one.',
     'admin_telegram_joined' => 'Hello :name. Your Serei Rooms admin codes will come here.',
     'one_free_business' => 'You already own a free business, and each person can have one. For a new building, use "Add building". For another business, please contact Serei.',
+    'password_code_text' => "Serei Rooms code: :code\n\nUse it to choose a new password. It works for :minutes minutes. Never give it to anyone. If you did not ask for it, you can ignore this message.",
+    'password_code_too_many' => 'Too many codes for this number. Please try again in one hour.',
+    'password_code_wrong' => 'This code is wrong or too old. You can ask for a new one.',
+    'user_telegram_joined' => 'Hello :name. If you forget your Serei Rooms password, we will send a code here.',
 ];

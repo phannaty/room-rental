@@ -87,7 +87,7 @@ class Telegram
                 ->where('telegram_code_expires_at', '>', now())->lockForUpdate()->first();
 
             if (! $renter) {
-                return $this->joinAdmin($code, $chat) ?? self::both('telegram_bad_link');
+                return $this->joinUser($code, $chat) ?? self::both('telegram_bad_link');
             }
 
             $account = $renter->account;
@@ -97,14 +97,14 @@ class Telegram
         });
     }
 
-    /** An admin's link comes only from the user:admin command. Sending /stop does not remove it. */
-    private function joinAdmin(string $code, string $chat): ?string
+    /** Links come from the profile page, or for an admin only from the user:admin command. /stop does not remove them. */
+    private function joinUser(string $code, string $chat): ?string
     {
-        $user = User::where('is_admin', true)->where('telegram_code', $code)
+        $user = User::where('telegram_code', $code)
             ->where('telegram_code_expires_at', '>', now())->lockForUpdate()->first();
-        $user?->forceFill(['telegram_chat_id' => $chat, 'telegram_code' => null, 'telegram_code_expires_at' => null])->save();
+        $user?->connectTelegram($chat);
 
-        return $user ? __('messages.admin_telegram_joined', ['name' => $user->name], $user->language) : null;
+        return $user ? __($user->is_admin ? 'messages.admin_telegram_joined' : 'messages.user_telegram_joined', ['name' => $user->name], $user->language) : null;
     }
 
     private function leave(string $chat): string

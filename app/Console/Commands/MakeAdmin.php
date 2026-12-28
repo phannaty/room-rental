@@ -54,6 +54,8 @@ class MakeAdmin extends Command
 
                 return self::FAILURE;
             }
+            // A Telegram they connected on their profile does not count: only the link below does.
+            $user->disconnectTelegram();
             $user->forceFill(['is_admin' => true])->save();
             $this->info("{$user->name} is now an admin.");
 

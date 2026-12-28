@@ -119,6 +119,10 @@ php artisan test
 
 Then open a renter, press "Make a link" and give the link to that renter only.
 
+## Forgot password
+
+Each person connects their own Telegram on the Profile page, with their current password. If they forget the password, the login page sends a 6-number code to that Telegram. The page gives the same answer for every phone number, so it does not show who has a login. Admins cannot use it: their Telegram is already their second login step.
+
 ## Admin: manage all landlords
 
 An admin runs the whole service. They see each business, its owner and its size, and can change its plan, suspend it or reopen it. To help a landlord, press "Open this business": the admin then works in the normal pages with all the rights of an owner, including private files and money, until they press "Stop helping". The landlord sees every opening and change in the activity log, with the admin's name.
@@ -158,7 +162,7 @@ If Telegram is down or the bot is not set up, admin pages stay closed. Landlords
 - Back up `APP_KEY`. Without it, renters' ID numbers cannot be read again.
 - Back up `storage/app/private` too. It holds ID photos, contracts and KHQR pictures.
 - Set PHP `upload_max_filesize` to 5M or more. The default 2M refuses larger PDF files. Photos are made smaller before sending.
-- Phone numbers are not verified yet, and there is no "forgot password" page. For now: `php artisan user:reset-password "012 345 678"`
+- Phone numbers are not verified yet. For someone without Telegram, or an admin, reset the password on the server: `php artisan user:reset-password "012 345 678"`
 - Commit `composer.lock` after the first install.
 
 ## Next steps
