@@ -30,7 +30,7 @@ class InvoiceMaker
             return null;
         }
 
-        $last = $lease->invoices()->valid()->max('period_to');
+        $last = $lease->billedUntil();
         $from = $last ? CarbonImmutable::parse($last)->addDay() : CarbonImmutable::parse($lease->bills_from);
 
         // Billing days are 1 to 28, so every month has them.

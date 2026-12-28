@@ -13,7 +13,7 @@ const links = computed(() => {
     return [
         // Inside a business the admin link is in the header, because this bar is full.
         !account.value && page.props.user.is_admin && { href: '/admin', label: 'landlords', match: /^\/admin/ },
-        account.value && { href: '/', label: 'nav_rooms', match: /^\/($|\?|buildings|rooms|leases|invoices)/ },
+        account.value && { href: '/', label: 'nav_home', match: /^\/($|\?|buildings|rooms|leases|invoices)/ },
         account.value && { href: '/renters', label: 'nav_renters', match: /^\/renters/ },
         account.value?.can_manage_account && { href: '/staff', label: 'nav_staff', match: /^\/staff/ },
         account.value?.can_manage_account && { href: '/activity', label: 'nav_activity', match: /^\/activity/ },

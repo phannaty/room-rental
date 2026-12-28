@@ -75,7 +75,10 @@ class Lease extends Model
     /** The last day that is already on an invoice. What is billed cannot change without voiding it. */
     public function billedUntil(): ?string
     {
-        return $this->invoices()->valid()->max('period_to');
+        // Lists load it together with the leases, as "billed_until".
+        return array_key_exists('billed_until', $this->attributes)
+            ? $this->attributes['billed_until']
+            : $this->invoices()->valid()->max('period_to');
     }
 
     public function documents(): HasMany
@@ -91,6 +94,14 @@ class Lease extends Model
         }
 
         $query->where('status', LeaseStatus::Active)->whereHas('room', fn (Builder $room) => $room->visible());
+    }
+
+    /** Started leases that may still need an invoice: running, or ended with days not billed. */
+    public function scopeUnbilled(Builder $query): void
+    {
+        $query->whereNotNull('bills_from')->where(fn (Builder $either) => $either
+            ->where('status', LeaseStatus::Active)
+            ->orWhereDoesntHave('invoices', fn (Builder $invoice) => $invoice->valid()->whereColumn('period_to', '>=', 'leases.ended_on')));
     }
 
     public function resolveRouteBindingQuery($query, $value, $field = null)

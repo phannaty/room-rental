@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Currency;
-use App\Enums\LeaseStatus;
 use App\Models\AuditLog;
 use App\Models\Building;
 use App\Models\Invoice;
@@ -141,11 +140,8 @@ class InvoiceController extends Controller
     /** Running leases, and ended ones whose last days are not billed yet. */
     private function unbilled(Building $building): Collection
     {
-        return Lease::whereNotNull('bills_from')
+        return Lease::unbilled()
             ->whereHas('room', fn ($room) => $room->where('building_id', $building->id))
-            ->where(fn ($either) => $either
-                ->where('status', LeaseStatus::Active)
-                ->orWhereDoesntHave('invoices', fn ($invoice) => $invoice->valid()->whereColumn('period_to', '>=', 'leases.ended_on')))
             ->with(['room.building', 'mainRenter', 'rents'])->get()
             ->sortBy('room.number', SORT_NATURAL);
     }

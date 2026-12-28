@@ -32,3 +32,17 @@ export function day(value, locale) {
 
     return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 }
+
+/** "2026-12" becomes "Dec", or the Khmer month name. */
+export function monthName(value, locale) {
+    const month = Number(value.slice(5, 7));
+
+    return locale === 'km' ? khmerMonths[month - 1] : new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1, 1)));
+}
+
+/** Short dollars for a small space: "$950", "$12.5K". */
+export function shortDollars(cents) {
+    const dollars = cents / 100;
+
+    return dollars < 10000 ? `$${Math.round(dollars).toLocaleString('en-US')}` : `$${Number((dollars / 1000).toFixed(1)).toLocaleString('en-US')}K`;
+}

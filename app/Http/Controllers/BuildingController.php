@@ -9,6 +9,7 @@ use App\Http\Controllers\Concerns\ReadsMoney;
 use App\Models\Building;
 use App\Models\Room;
 use App\Support\CurrentAccount;
+use App\Support\Dashboard;
 use App\Support\Debts;
 use App\Support\Money;
 use App\Support\RoomLimit;
@@ -23,7 +24,7 @@ class BuildingController extends Controller
 {
     use ReadsMoney;
 
-    public function index(CurrentAccount $current): Response
+    public function index(CurrentAccount $current, Dashboard $dashboard): Response
     {
         $buildings = Building::visible()
             ->withCount([
@@ -47,6 +48,7 @@ class BuildingController extends Controller
                 'used' => RoomLimit::used(),
                 'limit' => $current->account()->plan->room_limit,
             ] : null,
+            'dashboard' => $current->membership()->canManageProperty() ? $dashboard->toArray($buildings) : null,
             'owed' => $current->membership()->canManageProperty() ? Debts::summary(Debts::open()) : null,
         ]);
     }

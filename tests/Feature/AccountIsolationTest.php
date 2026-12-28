@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\Building;
 use App\Models\Renter;
+use App\Support\InvoiceMaker;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -110,6 +111,27 @@ class AccountIsolationTest extends TestCase
 
         $this->actingAs($owner)->get('/')->assertInertia(fn (Page $page) => $page
             ->has('buildings', 1)->where('buildings.0.name', 'My house')->where('usage.used', 0));
+    }
+
+    public function test_the_dashboard_counts_only_the_current_business(): void
+    {
+        $this->travelTo('2027-02-01 03:00:00');
+        [, $owner] = $this->business('Mine');
+        [$other, $otherOwner] = $this->business('Other');
+        $other->forceFill(['exchange_rate' => 4000])->saveQuietly();
+        $lease = $this->lease($other, ['ends_on' => '2027-02-10'], start: true);
+        $waiting = $this->lease($other, number: '102', start: true);
+        $invoice = $this->within($other, function () use ($lease) {
+            app(InvoiceMaker::class)->makeAll($lease);
+
+            return $lease->invoices()->sole();
+        });
+        $this->actingAs($otherOwner)->post("/invoices/{$invoice->ulid}/payments", ['method' => 'cash', 'amount' => '50', 'currency' => 'USD', 'paid_on' => '2027-02-01'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get('/')->assertInertia(fn (Page $page) => $page->where('dashboard.received.5.usd', 5000)->has('dashboard.payments', 1)->has('dashboard.to_bill', 1));
+
+        $this->actingAs($owner)->withSession(['account_id' => $waiting->account_id])->get('/')->assertInertia(fn (Page $page) => $page
+            ->where('account.name', 'Mine')->where('dashboard.rent', ['usd' => 0, 'khr' => 0])->where('dashboard.received.5.usd', 0)
+            ->has('dashboard.payments', 0)->has('dashboard.to_bill', 0)->where('dashboard.ending.count', 0));
     }
 
     public function test_the_activity_log_shows_only_the_current_business(): void
