@@ -10,6 +10,10 @@ Built with Laravel 13, Vue 3, Inertia 3 and Tailwind 4.
 
 All names, phone numbers and amounts here are demo data.
 
+**Home:** rooms rented, money owed and received, what to do now, and the last 6 months.
+
+![Home page with cards, to-do list and money chart](docs/screenshots/home.png)
+
 **Rooms in a building:** dark is rented, white is vacant, orange is in repair.
 
 ![Rooms in a building, by floor](docs/screenshots/building.png)
@@ -26,11 +30,11 @@ All names, phone numbers and amounts here are demo data.
 
 ![Lease page](docs/screenshots/lease.png)
 
-**On a phone:** reading meters, and the rooms page in Khmer.
+**On a phone:** reading meters, and the home page in Khmer.
 
 <p>
   <img src="docs/screenshots/phone-meters.png" alt="Reading meters on a phone" width="300">
-  <img src="docs/screenshots/phone-khmer.png" alt="Rooms page in Khmer on a phone" width="300">
+  <img src="docs/screenshots/phone-khmer.png" alt="Home page in Khmer on a phone" width="300">
 </p>
 
 ## Run it
