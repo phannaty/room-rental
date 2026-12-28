@@ -4,7 +4,7 @@ Room rental management for landlords in Cambodia. One system serves many landlor
 
 Built with Laravel 13, Vue 3, Inertia 3 and Tailwind 4.
 
-**Live site:** https://stay.serei.me (being set up, not open yet)
+**Live site:** https://stay.serei.me
 
 ## Run it
 
