@@ -1,0 +1,23 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
+
+/** @extends Factory<User> */
+class UserFactory extends Factory
+{
+    public function definition(): array
+    {
+        return [
+            'name' => fake()->name(),
+            'phone' => '+85512'.fake()->unique()->numerify('######'),
+            'password' => 'password',
+            'language' => 'en',
+            'must_change_password' => false,
+            'remember_token' => Str::random(10),
+        ];
+    }
+}

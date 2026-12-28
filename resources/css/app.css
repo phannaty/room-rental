@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+
+@theme {
+    /* Kantumruy Pro Bold for titles, Noto Sans Khmer for everything else. */
+    --font-title: 'Kantumruy Pro', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Noto Sans Khmer', ui-sans-serif, system-ui, sans-serif;
+
+    /*
+     * Phanna's brand: pale grey background, navy text, blue accent.
+     * Blue is for buttons, icons and lines. It is too light for small text, so use ink there.
+     */
+    --color-wash: #f3f6fa;
+    --color-ink: #0f2854;
+    --color-accent: #2f80ed;
+
+    /* Navy mixed with the background. */
+    --color-soft: #485c7e;
+    --color-edge: #7a89a3;
+    --color-line: #d5dce7;
+
+    /* Status colours, not part of the brand. */
+    --color-repair: #9a5700;
+    --color-repair-wash: #fff1d6;
+    --color-danger: #b3261e;
+}
+
+@layer base {
+    body {
+        @apply bg-wash font-sans text-ink antialiased;
+    }
+
+    h1,
+    h2 {
+        @apply font-title font-bold;
+    }
+
+    strong {
+        @apply font-semibold;
+    }
+
+    /* Khmer has marks above and below the line, so it needs more height. */
+    html[lang='km'] body {
+        line-height: 1.75;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
+@layer components {
+    /* A house number plate: navy with a white inner line. */
+    .plate {
+        @apply rounded-lg bg-ink font-title font-bold text-white tabular-nums;
+        box-shadow: inset 0 0 0 3px var(--color-ink), inset 0 0 0 4.5px rgb(255 255 255 / 0.85);
+    }
+
+    /* Nobody rents it: an empty outline. */
+    .plate-vacant {
+        @apply bg-white text-ink;
+        box-shadow: inset 0 0 0 2px var(--color-ink);
+    }
+
+    .plate-repair {
+        @apply bg-repair-wash text-repair;
+        box-shadow: inset 0 0 0 3px var(--color-repair-wash), inset 0 0 0 4.5px var(--color-repair);
+    }
+
+    .plate-retired {
+        @apply bg-transparent text-soft line-through;
+        box-shadow: inset 0 0 0 1.5px var(--color-line);
+    }
+
+    /* White on the accent blue is only readable when it is large and bold: keep 19px or more. */
+    .btn {
+        @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-accent px-5 text-center font-title text-[1.1875rem] font-bold text-white hover:bg-ink disabled:opacity-60;
+    }
+
+    .btn-quiet {
+        @apply inline-flex min-h-12 items-center justify-center rounded-lg border border-edge bg-white px-4 text-center font-semibold text-ink hover:border-accent disabled:opacity-60;
+    }
+
+    .btn-danger {
+        @apply inline-flex min-h-11 items-center font-semibold text-danger hover:underline;
+    }
+
+    .field {
+        @apply block min-h-12 w-full rounded-lg border border-edge bg-white px-3 py-2 text-base;
+    }
+
+    .panel {
+        @apply rounded-xl border border-line bg-white p-5;
+    }
+
+    .link {
+        @apply font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:decoration-ink;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}

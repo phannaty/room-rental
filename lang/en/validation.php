@@ -1,0 +1,38 @@
+<?php
+
+// Laravel's own English messages are used. Only the field names are set here.
+return [
+    'attributes' => [
+        'phone' => 'phone number',
+        'business' => 'business name',
+        'from' => 'first room number',
+        'to' => 'last room number',
+        'number' => 'room number',
+        'due_days' => 'days to pay',
+        'invoice_currency' => 'currency',
+        'renter' => 'renter',
+        'new_name' => 'name',
+        'starts_on' => 'start date',
+        'ends_on' => 'end date',
+        'ended_on' => 'end date',
+        'moved_in' => 'move-in date',
+        'moved_out' => 'move-out date',
+        'reported_on' => 'reported date',
+        'certified_on' => 'certified date',
+        'rent_locked_until' => 'rent lock date',
+        'happened_on' => 'date',
+        'id_type' => 'ID type',
+        'id_number' => 'ID number',
+        'reason' => 'reason',
+        'paid_on' => 'payment date',
+        'reference' => 'transaction number',
+        'method' => 'payment method',
+        'electricity' => 'electricity meter',
+        'water' => 'water meter',
+        'value' => 'reading',
+        'read_on' => 'reading date',
+        'vehicles' => 'number of vehicles',
+        'bills_from' => 'first billing day',
+        'exchange_rate' => 'exchange rate',
+    ],
+];
