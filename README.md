@@ -4,6 +4,8 @@ Room rental management for landlords in Cambodia. One system serves many landlor
 
 Built with Laravel 13, Vue 3, Inertia 3 and Tailwind 4.
 
+**Live site:** https://stay.serei.me (being set up, not open yet)
+
 ## Run it
 
 You need PHP 8.3 or newer, Composer 2, and Node 22.12 or newer.
@@ -20,7 +22,7 @@ Every time:
 composer run dev
 ```
 
-Open http://localhost:8000 and log in with a demo account. The password is `password` for all three.
+Open http://localhost:8000 and log in with a demo account. These accounts exist only on your own computer, never on the live site.
 
 | Phone | Role |
 | --- | --- |
