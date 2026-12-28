@@ -1,0 +1,134 @@
+# Serei Rooms
+
+Room rental management for landlords in Cambodia. One system serves many landlord businesses, and each sees only its own data.
+
+Built with Laravel 13, Vue 3, Inertia 3 and Tailwind 4.
+
+## Run it
+
+You need PHP 8.3 or newer, Composer 2, and Node 22.12 or newer.
+
+First time only:
+
+```bash
+composer run setup
+```
+
+Every time:
+
+```bash
+composer run dev
+```
+
+Open http://localhost:8000 and log in with a demo account. The password is `password` for all three.
+
+| Phone | Role |
+| --- | --- |
+| 012 000 001 | Owner of two businesses |
+| 012 000 002 | Manager |
+| 012 000 003 | Caretaker of one building |
+
+To clear everything and load the demo data again: `php artisan migrate:fresh --seed`
+
+## Test it
+
+```bash
+php artisan test
+```
+
+## What works (step 1)
+
+- Register and log in by phone number, in Khmer or English
+- One login can belong to several businesses
+- Owner, manager and caretaker roles; caretakers see only their buildings
+- Buildings, and rooms added in one step (101 to 110)
+- Room limit for each plan (free: 10 rooms). Each person can own one free business; after an admin moves it to a bigger plan, they can open another
+- Activity log of who changed what
+
+## What works (step 2)
+
+- Renters with search. ID numbers are encrypted
+- Leases: draft, active, ended. A room has at most one active lease, and the database enforces it
+- Occupied or vacant is worked out from active leases
+- Roommates on one lease, with move-in, move-out and reported dates
+- Rent history. The rent of a locked special lease cannot go up, for anyone
+- Monthly charges per room, person or vehicle
+- Deposits: received, deducted, refunded. Wrong entries are voided with a reason, never deleted
+- Private ID photos and contract files. Every opening is in the activity log
+- Signed agreements are added on the lease and also listed on the renter. An active lease without one shows a reminder. Only the owner can delete them
+- Caretakers see running leases in their buildings, without deposits, ID details or files
+
+## What works (step 3)
+
+- Each building has its own electricity price (per kWh) and water price (per m³), in riel or dollars
+- Move-in day: read both meters and count the vehicles, then the lease starts
+- Read all meters of a building on one screen. Caretakers can do this too
+- Invoices for months that are over. A month runs from the building's billing day to the day before the next one
+- Part of a month is charged by the day. The last invoice is made after the lease ends
+- Lines keep their own currency; the total is shown in dollars and in riel, with the exchange rate saved on the invoice
+- A wrong invoice or reading is voided, then made again. Billed days cannot change behind an invoice
+
+## What works (step 4)
+
+- Record payments in cash, by KHQR or bank transfer, or from the deposit. Part payments and mixed dollars and riel are fine
+- KHQR is confirmed by hand: staff check the bank app, tick a box and enter the transaction number. A number used before gives a warning
+- The owner adds KHQR pictures in Settings. Unpaid invoices show them, on screen and on paper
+- Wrong payments are voided with a reason. If the money came from the deposit, it goes back
+- Invoices show paid, partly paid, not paid or overdue. The home page and one list show what renters still owe
+- Send an invoice and the KHQR pictures to the renter on Telegram
+
+### Set up Telegram
+
+1. Open @BotFather in Telegram, send `/newbot`, and copy the token. Keep it secret.
+2. In `.env`, fill in `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` (without @). Until then, Telegram is hidden in the app.
+3. On your own computer, run `php artisan telegram:poll` while a renter connects.
+4. On a live server, also set `TELEGRAM_WEBHOOK_SECRET` and an https `APP_URL`, then run `php artisan telegram:webhook` once. After this, `telegram:poll` no longer works for that bot, so use a second bot for testing.
+
+Then open a renter, press "Make a link" and give the link to that renter only.
+
+## Admin: manage all landlords
+
+An admin runs the whole service. They see each business, its owner and its size, and can change its plan, suspend it or reopen it. To help a landlord, press "Open this business": the admin then works in the normal pages with all the rights of an owner, including private files and money, until they press "Stop helping". The landlord sees every opening and change in the activity log, with the admin's name.
+
+There is no page to make an admin. Use the command on the server:
+
+```bash
+php artisan user:admin "012 345 678" --name="Your name"
+php artisan user:admin "012 345 678" --remove
+```
+
+A new admin gets a temporary password and must change it at the first login.
+
+Admin pages also need a 6-number code, sent to the admin's Telegram in each new session. The command prints a link that connects their Telegram. For a new phone or a lost Telegram, make a new link:
+
+```bash
+php artisan user:admin "012 345 678" --telegram
+```
+
+If Telegram is down or the bot is not set up, admin pages stay closed. Landlords are not affected.
+
+## Rules for new code
+
+- **Words:** an *account* is the landlord's business, a *renter* is the person renting. Do not use "tenant".
+- **New business table:** add `account_id`, `unique(['account_id', 'id'])`, and link to other tables with the pair `(account_id, other_id)`. See `create_property_tables`.
+- **New business model:** use the `BelongsToAccount`, `HasPublicId` and `Auditable` traits.
+- **Jobs and commands:** wrap the work in `app(CurrentAccount::class)->run($account, fn () => ...)`. Queries without an account throw an error on purpose.
+- **Avoid `DB::table()` for business data.** It skips the account filter.
+- **Money:** a whole number plus a currency (riel, or US cents). Use the `Money` class.
+- **Text:** add each word to both `resources/js/lang/en.json` and `km.json`.
+- **Every new page:** add a test to `AccountIsolationTest` that tries to open another landlord's record.
+
+## Before real customers use it
+
+- Have a native speaker check the Khmer text.
+- Use PostgreSQL. Step 1 was tested on SQLite and PostgreSQL, steps 2 to 4 only on SQLite so far. MySQL will not work: it has no partial unique indexes.
+- Back up `APP_KEY`. Without it, renters' ID numbers cannot be read again.
+- Back up `storage/app/private` too. It holds ID photos, contracts and KHQR pictures.
+- Set PHP `upload_max_filesize` to 5M or more. The default 2M refuses larger PDF files. Photos are made smaller before sending.
+- Phone numbers are not verified yet, and there is no "forgot password" page. For now: `php artisan user:reset-password "012 345 678"`
+- Commit `composer.lock` after the first install.
+
+## Next steps
+
+Nothing is planned yet. Ideas: automatic KHQR confirmation, phone verification, reports
+# room-rental
