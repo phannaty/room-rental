@@ -6,6 +6,33 @@ Built with Laravel 13, Vue 3, Inertia 3 and Tailwind 4.
 
 **Live site:** https://stay.serei.me
 
+## Screenshots
+
+All names, phone numbers and amounts here are demo data.
+
+**Rooms in a building:** dark is rented, white is vacant, orange is in repair.
+
+![Rooms in a building, by floor](docs/screenshots/building.png)
+
+**Invoice:** rent, electricity and water, in dollars and riel.
+
+![A paid invoice with its payment](docs/screenshots/invoice.png)
+
+**Unpaid invoices:** who still has to pay, and how much.
+
+![List of unpaid invoices](docs/screenshots/debts.png)
+
+**Lease:** people in the room, deposit, meters and rent history.
+
+![Lease page](docs/screenshots/lease.png)
+
+**On a phone:** reading meters, and the rooms page in Khmer.
+
+<p>
+  <img src="docs/screenshots/phone-meters.png" alt="Reading meters on a phone" width="300">
+  <img src="docs/screenshots/phone-khmer.png" alt="Rooms page in Khmer on a phone" width="300">
+</p>
+
 ## Run it
 
 You need PHP 8.3 or newer, Composer 2, and Node 22.12 or newer.
