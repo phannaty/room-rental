@@ -18,6 +18,12 @@ class Telegram
         return filled(config('services.telegram.token')) && filled(config('services.telegram.username'));
     }
 
+    /** An admin's Telegram is linked only by the user:admin command. */
+    public function canConnect(User $user): bool
+    {
+        return $this->ready() && ! $user->is_admin;
+    }
+
     public function link(Renter|User $person): ?string
     {
         return $this->ready() && $person->telegram_code && $person->telegram_code_expires_at?->isFuture()

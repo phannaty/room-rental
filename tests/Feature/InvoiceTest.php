@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Currency;
+use App\Enums\MeterType;
 use App\Enums\Role;
 use App\Models\Account;
 use App\Models\Building;
@@ -32,8 +34,9 @@ class InvoiceTest extends TestCase
         [$this->account, $this->owner] = $this->business();
         DB::table('accounts')->update(['exchange_rate' => 4000]);
         $this->lease = $this->lease($this->account);
-        DB::table('buildings')->update(['electricity_price' => 1000, 'water_price' => 2000]);
         $this->building = $this->within($this->account, fn () => $this->lease->room->building);
+        $this->price('electricity', 1000);
+        $this->price('water', 2000);
         $this->actingAs($this->owner);
     }
 
@@ -199,7 +202,7 @@ class InvoiceTest extends TestCase
         $this->post("/invoices/{$first->ulid}/void", ['reason' => 'x'])->assertSessionHasErrors('reason');
         $this->post("/invoices/{$second->ulid}/void", ['reason' => 'Wrong price'])->assertRedirect()->assertSessionHasNoErrors();
         $this->post("/invoices/{$second->ulid}/void", ['reason' => 'Again'])->assertSessionHasErrors('reason');
-        DB::table('buildings')->update(['electricity_price' => 500]);
+        $this->price('electricity', 500, '2027-02-01');
         $this->bill()->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('invoices', ['number' => 3, 'period_from' => '2027-02-01', 'voided_at' => null]);
@@ -209,17 +212,99 @@ class InvoiceTest extends TestCase
 
     public function test_a_price_added_later_does_not_bill_old_months(): void
     {
-        DB::table('buildings')->update(['water_price' => null]);
+        $this->price('water', null);
         $this->start();
         $this->travelTo('2027-02-01 03:00:00');
         $this->read('100', '50', '2027-01-31');
         $this->bill()->assertSessionHasNoErrors();
 
-        DB::table('buildings')->update(['water_price' => 2000]);
+        $this->price('water', 2000, '2027-02-01');
         $this->travelTo('2027-03-01 03:00:00');
         $this->read('100', '53');
         $this->bill()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('invoice_lines', ['type' => 'water', 'meter_from' => 50, 'quantity' => 3]);
+    }
+
+    public function test_a_month_keeps_the_price_of_its_last_day(): void
+    {
+        $this->start();
+        $form = ['name' => 'House A', 'billing_day' => 1, 'due_days' => 5, 'electricity_currency' => 'KHR', 'water_price' => '2000', 'water_currency' => 'KHR'];
+        $this->travelTo('2027-01-20 03:00:00');
+        $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '1500', 'prices_from' => 'soon'])->assertSessionHasErrors('prices_from');
+        $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '1500', 'prices_from' => '2027-02-01'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get("/buildings/{$this->building->ulid}/edit")->assertInertia(fn (Page $page) => $page
+            ->where('building.electricity_price', '1500')->where('building.electricity_later', '2027-02-01')->where('building.water_later', null));
+
+        $this->travelTo('2027-03-01 03:00:00');
+        $this->read('110', '10', '2027-01-31');
+        $this->read('130', '10', '2027-02-28');
+        $this->bill()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('invoice_lines', ['type' => 'electricity', 'quantity' => 10, 'unit_price' => 1000]);
+        $this->assertDatabaseHas('invoice_lines', ['type' => 'electricity', 'quantity' => 20, 'unit_price' => 1500]);
+    }
+
+    public function test_a_newer_price_replaces_one_that_has_not_started(): void
+    {
+        $this->price('electricity', 9000, '2027-03-01');
+        $this->price('electricity', 1000, '2027-01-15');
+        $prices = $this->within($this->account, fn () => $this->building->meterPrices('2027-03-31'));
+        $this->assertSame(1000, $prices['electricity']['amount']);
+    }
+
+    public function test_one_late_reading_covers_the_missed_months(): void
+    {
+        $this->start();
+        $this->travelTo('2027-04-01 03:00:00');
+        $this->read('300', '40', '2027-03-31');
+        $this->bill()->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame([200, 0, 0], $this->quantities('electricity')); // nothing is lost or billed twice
+
+        $this->travelTo('2027-05-01 03:00:00');
+        $this->bill()->assertSessionHasErrors('invoices'); // April needs its own reading
+        $this->read('310', '41', '2027-04-30');
+        $this->bill()->assertSessionHasNoErrors();
+        $this->assertSame([200, 0, 0, 10], $this->quantities('electricity'));
+    }
+
+    public function test_months_without_a_meter_price_are_not_billed_later(): void
+    {
+        $this->start();
+        $this->travelTo('2027-02-01 03:00:00');
+        $this->read('200', '10', '2027-01-31');
+        $this->bill()->assertSessionHasNoErrors();
+        $this->price('electricity', null, '2027-02-01');
+
+        $this->travelTo('2027-03-01 03:00:00');
+        $this->read('', '10', '2027-02-28');
+        $this->bill()->assertSessionHasNoErrors();
+        $this->price('electricity', 1000, '2027-03-01');
+
+        // Nobody read it in February, so counting starts with the first reading after it.
+        $this->travelTo('2027-04-01 03:00:00');
+        $this->read('300', '', '2027-03-01');
+        $this->read('360', '10', '2027-03-31');
+        $this->bill()->assertSessionHasNoErrors();
+        $this->assertSame([100, 60], $this->quantities('electricity'));
+    }
+
+    public function test_two_readings_near_the_end_of_a_month_lose_no_units(): void
+    {
+        $this->start();
+        $this->travelTo('2027-03-01 03:00:00');
+        $this->read('150', '10', '2027-01-27');
+        $this->read('160', '10', '2027-01-31');
+        $this->read('200', '10', '2027-02-28');
+        $this->bill()->assertSessionHasNoErrors();
+        $this->assertSame([50, 50], $this->quantities('electricity'));
+    }
+
+    public function test_a_building_without_rooms_can_be_deleted_with_its_prices(): void
+    {
+        $this->post('/buildings', ['name' => 'Empty', 'billing_day' => 1, 'due_days' => 5, 'electricity_price' => '900', 'electricity_currency' => 'KHR', 'water_price' => '', 'water_currency' => 'KHR'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('meter_prices', ['amount' => 900, 'starts_on' => null]);
+        $empty = $this->within($this->account, fn () => Building::firstWhere('name', 'Empty'));
+        $this->delete("/buildings/{$empty->ulid}")->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('meter_prices', ['amount' => 900]);
     }
 
     public function test_invoices_and_lines_cannot_be_changed(): void
@@ -246,8 +331,13 @@ class InvoiceTest extends TestCase
         $form = ['name' => 'House A', 'billing_day' => 1, 'due_days' => 5, 'electricity_currency' => 'USD', 'water_price' => '', 'water_currency' => 'KHR'];
         $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '0'])->assertSessionHasErrors('electricity_price');
         $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '0.25'])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('buildings', ['electricity_price' => 25, 'electricity_currency' => 'USD', 'water_price' => null]);
-        $this->assertStringContainsString('0.25 USD', DB::table('audit_logs')->orderByDesc('id')->value('after'));
+        $this->assertDatabaseHas('meter_prices', ['type' => 'electricity', 'amount' => 25, 'currency' => 'USD', 'starts_on' => '2027-01-01']);
+        $this->assertDatabaseHas('meter_prices', ['type' => 'water', 'amount' => null]);
+        $this->assertStringContainsString('0.25 USD', DB::table('audit_logs')->where('action', 'meter_price.created')->where('after', 'like', '%electricity%')->orderByDesc('id')->value('after'));
+
+        // Saving the same prices again adds nothing.
+        $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '0.25'])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('meter_prices', 4);
         $this->get("/buildings/{$this->building->ulid}/edit")->assertInertia(fn (Page $page) => $page->where('building.electricity_price', '0.25'));
     }
 
@@ -273,6 +363,17 @@ class InvoiceTest extends TestCase
         $invoice = $this->invoice();
         $this->actingAs($caretaker)->get("/invoices/{$invoice->ulid}")->assertForbidden();
         $this->get("/leases/{$this->lease->ulid}")->assertInertia(fn (Page $page) => $page->has('invoices', 0));
+    }
+
+    private function price(string $type, ?int $amount, ?string $from = null): void
+    {
+        $this->within($this->account, fn () => $this->building->changePrice(MeterType::from($type), $amount, Currency::KHR, $from));
+    }
+
+    /** Units on each invoice, oldest first. */
+    private function quantities(string $type): array
+    {
+        return DB::table('invoice_lines')->where('type', $type)->orderBy('id')->pluck('quantity')->all();
     }
 
     private function start(array $changes = []): void

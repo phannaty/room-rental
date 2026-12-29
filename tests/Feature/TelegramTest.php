@@ -104,6 +104,19 @@ class TelegramTest extends TestCase
         $this->get("/invoices/{$this->invoice->ulid}")->assertInertia(fn (Page $page) => $page->where('telegram.connected', true)->whereNot('telegram.sent_at', null));
     }
 
+    public function test_an_invoice_is_sent_in_the_language_from_settings(): void
+    {
+        $this->works();
+        $this->connect();
+
+        foreach (['km', 'en'] as $language) {
+            $this->put('/settings', ['name' => 'My Rooms', 'phone' => '', 'invoice_currency' => 'USD', 'exchange_rate' => '4000', 'language' => $language])->assertSessionHasNoErrors();
+            $this->send()->assertRedirect()->assertSessionHasNoErrors();
+            Http::assertSent(fn ($request) => str_contains($request['text'] ?? '', 'INV-00001') && str_contains($request['text'], __('messages.tg_rent', [], $language)));
+        }
+        $this->assertNotSame(__('messages.tg_rent', [], 'km'), __('messages.tg_rent', [], 'en'));
+    }
+
     public function test_a_refused_message_is_not_logged_as_sent(): void
     {
         $this->connect();

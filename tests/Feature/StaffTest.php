@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\MembershipStatus;
 use App\Enums\Role;
 use App\Models\Account;
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Page;
@@ -128,6 +129,22 @@ class StaffTest extends TestCase
         $this->actingAs($owner)->put('/settings', ['name' => 'New name', 'phone' => 'bad', 'invoice_currency' => 'KHR'])->assertSessionHasErrors('phone');
         $this->put('/settings', ['name' => 'New name', 'phone' => '023 123 456', 'invoice_currency' => 'KHR'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('accounts', ['id' => $account->id, 'name' => 'New name', 'phone' => '+85523123456', 'invoice_currency' => 'KHR']);
+    }
+
+    public function test_the_business_language_is_not_the_language_of_the_owner(): void
+    {
+        [$account, $owner] = $this->business();
+        $owner->update(['language' => 'en']);
+        $form = ['name' => 'My Rooms', 'phone' => '', 'invoice_currency' => 'USD'];
+
+        $this->actingAs($owner)->put('/settings', [...$form, 'language' => 'fr'])->assertSessionHasErrors('language');
+        $this->put('/settings', [...$form, 'language' => 'km'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get('/settings')->assertInertia(fn (Page $page) => $page->where('business.language', 'km')->where('locale', 'en'));
+
+        $this->put('/settings', [...$form, 'language' => 'en'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('accounts', ['id' => $account->id, 'language' => 'en']);
+        $this->assertStringContainsString('language', $this->within($account, fn () => json_encode(AuditLog::where('action', 'account.updated')->latest('id')->first()->after)));
+        $this->assertSame('en', $owner->fresh()->language);
     }
 
     public function test_profile_and_businesses_open_with_or_without_a_business(): void

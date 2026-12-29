@@ -43,10 +43,7 @@ class Meters
     /** The reading where the last valid invoice stopped, or null when nothing is billed yet. */
     public static function billedUpTo(Lease $lease, MeterType $type): ?int
     {
-        return Invoice::valid()->where('invoices.lease_id', $lease->id)
-            ->join('invoice_lines', 'invoice_lines.invoice_id', '=', 'invoices.id')
-            ->where('invoice_lines.type', $type->value)
-            ->orderByDesc('invoices.period_from')->value('invoice_lines.meter_reading_id');
+        return self::lastBilled($lease, $type)?->meter_reading_id;
     }
 
     /**
@@ -56,16 +53,19 @@ class Meters
     public static function usage(Lease $lease, MeterType $type, string $since): ?array
     {
         $readings = self::readings($lease, $type);
-        $billed = self::billedUpTo($lease, $type);
+        $billed = self::lastBilled($lease, $type);
         $until = $lease->billedUntil();
-        $from = match (true) {
-            $billed !== null => $readings->search(fn (MeterReading $r) => $r->id === $billed),
-            // The price was added later: do not bill what was used in months already invoiced.
-            $until !== null => $readings->keys()->last(fn (int $i) => $readings[$i]->read_on <= $until) ?? 0,
-            default => 0,
-        };
+        $from = $billed ? $readings->search(fn (MeterReading $r) => $r->id === $billed->meter_reading_id) : 0;
 
         if ($from === false || $readings->isEmpty()) {
+            return null;
+        }
+
+        // The last invoice did not bill this meter: do not bill now what was used in those months.
+        if ($until !== null && $billed?->period_to !== $until) {
+            $from = self::afterUnbilledMonths($readings, $billed ? $from : null, $until);
+        }
+        if ($from === null) {
             return null;
         }
 
@@ -84,6 +84,33 @@ class Meters
             $previous = $reading;
         }
 
+        // A late reading was already billed with an earlier month, and it covers this one too.
+        if ($billed && $readings[$from]->id === $billed->meter_reading_id && $readings[$from]->read_on >= $since) {
+            return ['units' => 0, 'from' => $readings[$from]->value, 'to' => $readings[$from]];
+        }
+
         return null;
+    }
+
+    /** Where counting starts again: the last reading in those months, or else the first one after them. */
+    private static function afterUnbilledMonths(Collection $readings, ?int $billed, string $until): ?int
+    {
+        $last = $readings->keys()->last(fn (int $i) => $readings[$i]->read_on <= $until);
+
+        return match (true) {
+            $billed === null => $last ?? 0,
+            $readings[$billed]->read_on > $until => $billed,
+            $last > $billed => $last,
+            default => $readings->has($billed + 1) ? $billed + 1 : null,
+        };
+    }
+
+    /** The last valid invoice line of this meter, with the end of its month. */
+    private static function lastBilled(Lease $lease, MeterType $type): ?Invoice
+    {
+        return Invoice::valid()->where('invoices.lease_id', $lease->id)
+            ->join('invoice_lines', 'invoice_lines.invoice_id', '=', 'invoices.id')
+            ->where('invoice_lines.type', $type->value)
+            ->orderByDesc('invoices.period_from')->first(['invoice_lines.meter_reading_id', 'invoices.period_to']);
     }
 }

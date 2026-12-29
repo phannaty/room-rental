@@ -9,6 +9,7 @@ return [
         'to' => 'last room number',
         'number' => 'room number',
         'due_days' => 'days to pay',
+        'language' => 'language',
         'invoice_currency' => 'currency',
         'renter' => 'renter',
         'new_name' => 'name',
@@ -34,5 +35,6 @@ return [
         'vehicles' => 'number of vehicles',
         'bills_from' => 'first billing day',
         'exchange_rate' => 'exchange rate',
+        'prices_from' => 'start date',
     ],
 ];

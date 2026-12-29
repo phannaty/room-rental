@@ -94,6 +94,7 @@ php artisan test
 ## What works (step 3)
 
 - Each building has its own electricity price (per kWh) and water price (per m³), in riel or dollars
+- A new meter price starts on a date. Each month uses the price of its last day
 - Move-in day: read both meters and count the vehicles, then the lease starts
 - Read all meters of a building on one screen. Caretakers can do this too
 - Invoices for months that are over. A month runs from the building's billing day to the day before the next one
@@ -121,7 +122,7 @@ Then open a renter, press "Make a link" and give the link to that renter only.
 
 ## Forgot password
 
-Each person connects their own Telegram on the Profile page, with their current password. If they forget the password, the login page sends a 6-number code to that Telegram. The page gives the same answer for every phone number, so it does not show who has a login. Admins cannot use it: their Telegram is already their second login step.
+Each person connects their own Telegram on the Profile page, with their current password. The home page reminds them until they do. If they forget the password, the login page sends a 6-number code to that Telegram. The page gives the same answer for every phone number, so it does not show who has a login. Admins cannot use it: their Telegram is already their second login step.
 
 ## Admin: manage all landlords
 

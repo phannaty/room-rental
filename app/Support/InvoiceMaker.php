@@ -129,13 +129,13 @@ class InvoiceMaker
         );
     }
 
-    /** Null when a meter still has to be read. */
+    /** A month uses the price of its last day. Null when a meter still has to be read. */
     private function meterLines(Lease $lease, array $period): ?array
     {
         $since = CarbonImmutable::parse($period['to'])->subDays(self::EARLY_READING_DAYS)->toDateString();
         $lines = [];
 
-        foreach ($lease->room->building->meterPrices() as $type => $price) {
+        foreach ($lease->room->building->meterPrices($period['to']) as $type => $price) {
             $usage = Meters::usage($lease, MeterType::from($type), max($since, $period['from']));
 
             if ($usage === null) {

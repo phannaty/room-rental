@@ -69,7 +69,7 @@ class Account extends Model
 
     protected function auditFields(): array
     {
-        return ['name', 'phone', 'invoice_currency', 'exchange_rate'];
+        return ['name', 'phone', 'language', 'invoice_currency', 'exchange_rate'];
     }
 
     protected function auditLabel(): string

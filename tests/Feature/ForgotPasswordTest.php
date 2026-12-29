@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,27 @@ class ForgotPasswordTest extends TestCase
         // The code works once.
         $this->post('/forgot-password/code', ['code' => $number, ...self::NEW])->assertRedirect('/forgot-password');
         $this->assertGuest();
+    }
+
+    public function test_the_home_page_reminds_everyone_until_they_connect(): void
+    {
+        [$account, $owner] = $this->business();
+        $reminder = fn (User $user, bool $shown) => $this->actingAs($user->fresh())->get('/')->assertOk()
+            ->assertInertia(fn (Page $page) => $page->where('remind_telegram', $shown));
+
+        foreach ([$owner, $this->member($account, Role::Manager), $this->member($account, Role::Caretaker)] as $user) {
+            $reminder($user, true);
+            $user->connectTelegram('555');
+            $reminder($user, false);
+        }
+
+        $owner->disconnectTelegram();
+        $reminder($owner, true);
+        config(['services.telegram.token' => null]); // no bot, nothing to connect to
+        $reminder($owner, false);
+        config(['services.telegram.token' => '1:TOKEN']);
+        $owner->forceFill(['is_admin' => true])->save();
+        $reminder($owner, false);
     }
 
     public function test_every_number_gets_the_same_answer(): void

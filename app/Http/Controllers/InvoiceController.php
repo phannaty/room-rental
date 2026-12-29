@@ -142,7 +142,7 @@ class InvoiceController extends Controller
     {
         return Lease::unbilled()
             ->whereHas('room', fn ($room) => $room->where('building_id', $building->id))
-            ->with(['room.building', 'mainRenter', 'rents'])->get()
+            ->with(['room.building.prices', 'mainRenter', 'rents'])->get()
             ->sortBy('room.number', SORT_NATURAL);
     }
 }

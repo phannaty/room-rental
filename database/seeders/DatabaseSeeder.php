@@ -6,6 +6,7 @@ use App\Enums\Currency;
 use App\Enums\DepositType;
 use App\Enums\LeaseStatus;
 use App\Enums\MembershipStatus;
+use App\Enums\MeterType;
 use App\Enums\Role;
 use App\Enums\RoomStatus;
 use App\Models\Account;
@@ -43,8 +44,11 @@ class DatabaseSeeder extends Seeder
             $account->memberships()->create(['user_id' => $manager->id, 'role' => Role::Manager, 'status' => MembershipStatus::Active]);
             $account->memberships()->create(['user_id' => $caretaker->id, 'role' => Role::Caretaker, 'status' => MembershipStatus::Active]);
 
-            $first = Building::create(['name' => 'Toul Kork House', 'address' => 'Street 315, Toul Kork, Phnom Penh', 'billing_day' => 1, 'due_days' => 5, 'electricity_price' => 1000, 'water_price' => 2000]);
-            $second = Building::create(['name' => 'Veng Sreng House', 'address' => 'Veng Sreng Blvd, Phnom Penh', 'billing_day' => 25, 'due_days' => 7, 'electricity_price' => 1200]);
+            $first = Building::create(['name' => 'Toul Kork House', 'address' => 'Street 315, Toul Kork, Phnom Penh', 'billing_day' => 1, 'due_days' => 5]);
+            $second = Building::create(['name' => 'Veng Sreng House', 'address' => 'Veng Sreng Blvd, Phnom Penh', 'billing_day' => 25, 'due_days' => 7]);
+            $first->changePrice(MeterType::Electricity, 1000, Currency::KHR);
+            $first->changePrice(MeterType::Water, 2000, Currency::KHR);
+            $second->changePrice(MeterType::Electricity, 1200, Currency::KHR);
             $first->caretakers()->attach($caretaker->id, ['account_id' => $account->id]);
 
             foreach ([1, 2, 3] as $floor) {

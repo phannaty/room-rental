@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Currency;
 use App\Enums\MembershipStatus;
 use App\Http\Middleware\ResolveAccount;
+use App\Http\Middleware\SetLocale;
 use App\Models\Account;
 use App\Models\Membership;
 use App\Models\User;
@@ -94,6 +95,7 @@ class AccountController extends Controller
             'business' => [
                 'name' => $account->name,
                 'phone' => Phone::display($account->phone),
+                'language' => $account->language,
                 'invoice_currency' => $account->invoice_currency,
                 'exchange_rate' => $account->exchange_rate,
             ],
@@ -110,6 +112,8 @@ class AccountController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'starts_with:+'],
+            // The language renters read on Telegram. Each person picks their own for the app.
+            'language' => ['sometimes', 'required', Rule::in(SetLocale::LANGUAGES)],
             'invoice_currency' => ['required', Rule::enum(Currency::class)],
             // The limits catch typing mistakes such as 41 or 41000.
             'exchange_rate' => ['nullable', 'integer', 'between:1000,10000'],

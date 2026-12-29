@@ -27,7 +27,7 @@ class MeterReadingController extends Controller
 
         return Inertia::render('Meters/Index', [
             'building' => ['id' => $building->ulid, 'name' => $building->name],
-            'types' => array_keys($building->meterPrices()),
+            'types' => $building->meterTypes(),
             'today' => Today::date(),
             'rooms' => $leases->map(fn (Lease $lease) => [
                 'lease' => $lease->ulid,

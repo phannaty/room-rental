@@ -14,6 +14,10 @@ const form = useForm({ ...props.business, phone: props.business.phone ?? '', exc
         <form class="panel max-w-lg space-y-4" @submit.prevent="form.put('/settings')">
             <Field v-model="form.name" :label="t('business_name')" :error="form.errors.name" required />
             <Field v-model="form.phone" :label="t('phone')" :error="form.errors.phone" type="tel" optional />
+            <div>
+                <Choices v-model="form.language" columns :label="t('business_language')" :error="form.errors.language" :options="['km', 'en'].map((value) => ({ value, label: t(`language_${value}`) }))" />
+                <p class="mt-1 text-sm text-soft">{{ t('business_language_help') }}</p>
+            </div>
             <Choices v-model="form.invoice_currency" columns :label="t('invoice_currency')" :error="form.errors.invoice_currency" :options="[{ value: 'USD', label: t('usd') }, { value: 'KHR', label: t('khr') }]" />
             <Field v-model="form.exchange_rate" :label="t('exchange_rate')" :error="form.errors.exchange_rate" :help="t('exchange_rate_help')" inputmode="numeric" />
             <button class="btn" :disabled="form.processing">{{ t('save') }}</button>

@@ -16,7 +16,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', refresh));
 </script>
 
 <template>
-    <section class="panel mb-5 max-w-lg space-y-4">
+    <section id="telegram" class="panel mb-5 max-w-lg space-y-4">
         <h2 class="text-lg">{{ t('my_telegram') }}</h2>
         <template v-if="telegram.link">
             <p>{{ t('my_telegram_link_help') }}</p>

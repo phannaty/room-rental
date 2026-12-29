@@ -13,9 +13,12 @@ use App\Support\Dashboard;
 use App\Support\Debts;
 use App\Support\Money;
 use App\Support\RoomLimit;
+use App\Support\Telegram;
 use App\Support\Today;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,9 +27,12 @@ class BuildingController extends Controller
 {
     use ReadsMoney;
 
-    public function index(CurrentAccount $current, Dashboard $dashboard): Response
+    /** Prices are saved apart, with their start date. */
+    private const FIELDS = ['name', 'address', 'billing_day', 'due_days'];
+
+    public function index(Request $request, CurrentAccount $current, Dashboard $dashboard, Telegram $telegram): Response
     {
-        $buildings = Building::visible()
+        $buildings = Building::visible()->with('prices')
             ->withCount([
                 'rooms as active_count' => fn ($rooms) => $rooms->where('status', RoomStatus::Active),
                 'rooms as repair_count' => fn ($rooms) => $rooms->where('status', RoomStatus::Repair),
@@ -49,6 +55,8 @@ class BuildingController extends Controller
                 'limit' => $current->account()->plan->room_limit,
             ] : null,
             'dashboard' => $current->membership()->canManageProperty() ? $dashboard->toArray($buildings) : null,
+            // For everyone, caretakers too: each person has their own password.
+            'remind_telegram' => $telegram->canConnect($request->user()) && $request->user()->telegram_chat_id === null,
             'owed' => $current->membership()->canManageProperty() ? Debts::summary(Debts::open()) : null,
         ]);
     }
@@ -60,7 +68,13 @@ class BuildingController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $building = Building::create($this->validated($request));
+        $data = $this->validated($request);
+        $building = DB::transaction(function () use ($data) {
+            $building = Building::create(Arr::only($data, self::FIELDS));
+            $this->savePrices($building, $data, null);
+
+            return $building;
+        });
 
         return redirect()->route('buildings.show', $building)->with('success', __('messages.saved'));
     }
@@ -89,13 +103,17 @@ class BuildingController extends Controller
     public function edit(Building $building): Response
     {
         return Inertia::render('Buildings/Form', [
-            'building' => [...$this->toArray($building), ...$this->prices($building), 'can_delete' => $building->rooms()->doesntExist()],
+            'building' => [...$this->toArray($building), ...$this->prices($building), 'today' => Today::date(), 'can_delete' => $building->rooms()->doesntExist()],
         ]);
     }
 
     public function update(Request $request, Building $building): RedirectResponse
     {
-        $building->update($this->validated($request));
+        $data = $this->validated($request);
+        DB::transaction(function () use ($building, $data) {
+            $building->update(Arr::only($data, self::FIELDS));
+            $this->savePrices($building, $data, $data['prices_from'] ?? Today::date());
+        });
 
         return redirect()->route('buildings.show', $building)->with('success', __('messages.saved'));
     }
@@ -129,6 +147,8 @@ class BuildingController extends Controller
             // 28 is the last day that every month has.
             'billing_day' => ['required', 'integer', 'between:1,28'],
             'due_days' => ['required', 'integer', 'between:0,30'],
+            // Only used when a price changes.
+            'prices_from' => ['nullable', 'date_format:Y-m-d'],
         ], $messages);
 
         foreach (MeterType::cases() as $type) {
@@ -139,13 +159,23 @@ class BuildingController extends Controller
         return $data;
     }
 
+    private function savePrices(Building $building, array $data, ?string $from): void
+    {
+        foreach (MeterType::cases() as $type) {
+            $currency = Currency::tryFrom($data[$type->value.'_currency'] ?? '') ?? Currency::KHR;
+            $building->changePrice($type, $data[$type->value.'_price'], $currency, $from);
+        }
+    }
+
+    /** The newest prices, and the date of a price that has not started yet. */
     private function prices(Building $building): array
     {
         $prices = [];
         foreach (MeterType::cases() as $type) {
-            [$price, $currency] = [$type->value.'_price', $type->value.'_currency'];
-            $prices[$price] = $building->$price === null ? null : Money::toInput($building->$price, $building->$currency);
-            $prices[$currency] = $building->$currency;
+            $last = $building->lastPrice($type);
+            $prices[$type->value.'_price'] = $last?->amount === null ? null : Money::toInput($last->amount, $last->currency);
+            $prices[$type->value.'_currency'] = $last?->currency ?? Currency::KHR;
+            $prices[$type->value.'_later'] = $last?->starts_on > Today::date() ? $last->starts_on : null;
         }
 
         return $prices;

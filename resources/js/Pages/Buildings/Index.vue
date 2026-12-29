@@ -3,11 +3,12 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import MoneyChart from '../../Components/MoneyChart.vue';
 import RoomBar from '../../Components/RoomBar.vue';
+import TelegramReminder from '../../Components/TelegramReminder.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { day, money } from '../../lib/format';
 import { locale, t } from '../../lib/i18n';
 
-const props = defineProps({ buildings: Array, usage: Object, owed: Object, dashboard: Object });
+const props = defineProps({ buildings: Array, usage: Object, owed: Object, dashboard: Object, remind_telegram: Boolean });
 const account = usePage().props.account;
 const canManage = account.can_manage_property;
 
@@ -66,6 +67,8 @@ const moreEnding = computed(() => props.dashboard.ending.count - props.dashboard
                 </li>
             </ol>
         </section>
+
+        <TelegramReminder v-if="remind_telegram" />
 
         <div v-if="rooms.total" class="mb-4 grid gap-3" :class="dashboard && 'sm:grid-cols-2'">
             <div class="panel">

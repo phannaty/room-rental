@@ -19,18 +19,17 @@ class ProfileController extends Controller
         $user = $request->user();
 
         return Inertia::render('Profile', [
-            // An admin's Telegram is linked only by the user:admin command.
-            'telegram' => $user->is_admin || ! $telegram->ready() ? null : [
+            'telegram' => $telegram->canConnect($user) ? [
                 'connected' => $user->telegram_chat_id !== null,
                 'link' => $telegram->link($user),
-            ],
+            ] : null,
         ]);
     }
 
     /** Needs the password: whoever connects a Telegram can also reset the password with it. */
     public function connectTelegram(Request $request, Telegram $telegram): RedirectResponse
     {
-        abort_if($request->user()->is_admin || ! $telegram->ready(), 404);
+        abort_unless($telegram->canConnect($request->user()), 404);
         $request->validate(['telegram_password' => ['required', 'current_password']]);
         $request->user()->forceFill(['telegram_code' => Str::random(40), 'telegram_code_expires_at' => now()->addHour()])->save();
 

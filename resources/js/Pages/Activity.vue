@@ -9,11 +9,12 @@ defineProps({ logs: Array, newer: String, older: String });
 // Show a stored code such as "repair" in the reader's language.
 function show(action, field, value) {
     if (value === null || value === undefined || value === '') return t('empty_value');
+    if (field === 'language') return t(`language_${value}`);
     if (field === 'role') return t(`role_${value}`);
     if (field === 'is_special') return t(Number(value) ? 'yes' : 'no');
     if (field === 'method') return t(`method_${value}`);
     if (field === 'basis') return t(`basis_${value}`);
-    if (field === 'type') return t(action.startsWith('meter_reading.') ? value : `deposit_${value}`);
+    if (field === 'type') return t(action.startsWith('meter_') ? value : `deposit_${value}`);
     if (field === 'id_type') return t(`id_${value}`);
     if (/^\d{4}-\d\d-\d\d$/.test(value)) return day(value, locale());
     if (field === 'status' && action.startsWith('lease.')) return t(`lease_status_${value}`);
@@ -23,7 +24,7 @@ function show(action, field, value) {
 }
 
 const changes = (log) =>
-    (log.action.endsWith('.created') && !/^(deposit_entry|lease_rent|lease_charge|meter_reading|invoice|payment)\./.test(log.action)) || log.action.endsWith('.deleted')
+    (log.action.endsWith('.created') && !/^(deposit_entry|lease_rent|lease_charge|meter_reading|meter_price|invoice|payment)\./.test(log.action)) || log.action.endsWith('.deleted')
         ? []
         : Object.keys(log.after).map((field) => ({
               field,

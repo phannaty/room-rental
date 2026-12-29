@@ -133,7 +133,7 @@ class Dashboard
             'building' => $buildings->first()?->ulid,
             'rooms' => $buildings->sum(fn (Building $building) => $building->active_count + $building->repair_count) > 0,
             'rate' => $rate,
-            'prices' => $buildings->contains(fn (Building $building) => $building->meterPrices() !== []),
+            'prices' => $buildings->contains(fn (Building $building) => $building->meterTypes() !== []),
             'lease' => $lease,
         ];
     }
