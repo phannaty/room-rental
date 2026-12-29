@@ -11,12 +11,13 @@ use App\Models\Lease;
 use App\Models\Payment;
 use App\Support\CurrentAccount;
 use App\Support\InvoiceMaker;
+use App\Support\Meters;
 use App\Support\Phone;
 use App\Support\Telegram;
 use App\Support\Today;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -28,13 +29,15 @@ class InvoiceController extends Controller
 
     public function index(Building $building, CurrentAccount $current): Response
     {
+        $waiting = $this->unbilled($building);
+        Meters::load($waiting);
         $invoices = Invoice::whereHas('lease.room', fn ($room) => $room->where('building_id', $building->id))
             ->withPaid()->latest('number')->simplePaginate(30);
 
         return Inertia::render('Invoices/Index', [
             'building' => ['id' => $building->ulid, 'name' => $building->name],
             'has_rate' => $current->account()->exchange_rate !== null,
-            'waiting' => $this->unbilled($building)->map(fn (Lease $lease) => [
+            'waiting' => $waiting->map(fn (Lease $lease) => [
                 'id' => $lease->ulid,
                 'room' => $lease->room->number,
                 'renter' => $lease->mainRenter->name,
@@ -142,7 +145,8 @@ class InvoiceController extends Controller
     {
         return Lease::unbilled()
             ->whereHas('room', fn ($room) => $room->where('building_id', $building->id))
-            ->with(['room.building.prices', 'mainRenter', 'rents'])->get()
+            ->with(['room.building.prices', 'mainRenter', 'rents'])
+            ->withMax(['invoices as billed_until' => fn ($invoice) => $invoice->valid()], 'period_to')->get()
             ->sortBy('room.number', SORT_NATURAL);
     }
 }

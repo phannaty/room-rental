@@ -11,9 +11,31 @@ use Illuminate\Validation\ValidationException;
 
 class Meters
 {
+    /** Load what usage() needs for a list of leases, so it does not ask the database for each one. */
+    public static function load(Collection $leases): void
+    {
+        $types = array_column(MeterType::cases(), 'value');
+        $lines = fn () => Invoice::valid()->whereIn('invoices.lease_id', $leases->modelKeys())
+            ->join('invoice_lines', 'invoice_lines.invoice_id', '=', 'invoices.id')->whereIn('invoice_lines.type', $types);
+        $newest = $lines()->groupBy('invoices.lease_id', 'invoice_lines.type')
+            ->selectRaw('invoices.lease_id, invoice_lines.type, max(invoices.period_from) as period_from');
+        $billed = $lines()->joinSub($newest, 'newest', fn ($join) => $join
+            ->on('newest.lease_id', '=', 'invoices.lease_id')
+            ->on('newest.type', '=', 'invoice_lines.type')
+            ->on('newest.period_from', '=', 'invoices.period_from'))
+            ->get(['invoices.lease_id', 'invoice_lines.type', 'invoice_lines.meter_reading_id', 'invoices.period_to'])->groupBy('lease_id');
+
+        $leases->load('readings')->each(fn (Lease $lease) => $lease->setRelation('lastMeterLines', $billed->get($lease->id, new Collection)));
+    }
+
     /** Valid readings of one meter, oldest first. */
     public static function readings(Lease $lease, MeterType $type): Collection
     {
+        if ($lease->relationLoaded('readings')) {
+            return $lease->readings->filter(fn (MeterReading $reading) => $reading->voided_at === null && $reading->type === $type)
+                ->sortBy([['read_on', 'asc'], ['id', 'asc']])->values();
+        }
+
         return $lease->readings()->valid()->where('type', $type)->orderBy('read_on')->orderBy('id')->get();
     }
 
@@ -108,6 +130,10 @@ class Meters
     /** The last valid invoice line of this meter, with the end of its month. */
     private static function lastBilled(Lease $lease, MeterType $type): ?Invoice
     {
+        if ($lease->relationLoaded('lastMeterLines')) {
+            return $lease->getRelation('lastMeterLines')->firstWhere('type', $type->value);
+        }
+
         return Invoice::valid()->where('invoices.lease_id', $lease->id)
             ->join('invoice_lines', 'invoice_lines.invoice_id', '=', 'invoices.id')
             ->where('invoice_lines.type', $type->value)

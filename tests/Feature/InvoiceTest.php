@@ -307,6 +307,40 @@ class InvoiceTest extends TestCase
         $this->assertDatabaseMissing('meter_prices', ['amount' => 900]);
     }
 
+    public function test_the_invoice_page_stays_fast_and_shows_the_right_problem(): void
+    {
+        $this->start();
+        $this->travelTo('2027-02-01 03:00:00');
+        $this->read('150', '15', '2027-01-31');
+        $this->bill()->assertSessionHasNoErrors();
+        $this->travelTo('2027-03-01 03:00:00');
+        $url = "/buildings/{$this->building->ulid}/invoices";
+        $queries = function () use ($url) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get($url)->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $this->lease($this->account, number: '102', start: true);
+        $few = $queries();
+        foreach (range(103, 112) as $number) {
+            $this->lease($this->account, number: (string) $number, start: true);
+        }
+        $this->assertSame($few, $queries());
+
+        // The page must agree with the slower check that is used to make the invoices.
+        $this->get($url)->assertInertia(fn (Page $page) => $page->has('waiting', 12)
+            ->where('waiting.0.period.from', '2027-02-01')->where('waiting.0.problem', 'needs_reading')
+            ->where('waiting.1.period.from', '2027-01-01')->where('waiting.1.problem', 'needs_reading'));
+        $this->read('170', '16', '2027-02-28');
+        $this->get($url)->assertInertia(fn (Page $page) => $page->where('waiting.0.problem', null)->where('waiting.1.problem', 'needs_reading'));
+        $this->bill()->assertSessionHasNoErrors();
+        $this->assertSame([50, 20], $this->quantities('electricity'));
+    }
+
     public function test_invoices_and_lines_cannot_be_changed(): void
     {
         $this->start();
