@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import logo from '../../images/serei-logo.png';
 import LanguageSwitch from '../Components/LanguageSwitch.vue';
+import ServerError from '../Components/ServerError.vue';
 import { t } from '../lib/i18n';
 
 defineProps({ title: String });
@@ -22,6 +23,7 @@ const nameParts = () => t('app_name').split(t('app_name_accent'));
             </div>
             <div class="panel">
                 <h1 class="mb-4 text-2xl">{{ title }}</h1>
+                <ServerError />
                 <slot />
             </div>
         </main>

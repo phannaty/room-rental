@@ -499,5 +499,20 @@
     "my_telegram_open": "Open Telegram",
     "my_telegram_remove": "Disconnect",
     "my_telegram_remove_sure": "Disconnect Telegram? If you forget your password, you will need to contact Serei.",
-    "later": "Later"
+    "later": "Later",
+    "error_403_title": "You cannot open this",
+    "error_403_text": "Your role does not allow this. Ask the owner of the business.",
+    "error_404_title": "Not found",
+    "error_404_text": "This does not exist, or you cannot see it in this business.",
+    "error_419_title": "This page is too old",
+    "error_419_text": "This page was open for too long. Load it again, then try once more.",
+    "error_429_title": "Too many tries",
+    "error_429_text": "Please wait a little, then try again.",
+    "error_500_title": "Something went wrong",
+    "error_500_text": "The problem is on our side. Please try again in a few minutes.",
+    "error_503_title": "We are updating Serei Rooms",
+    "error_503_text": "Please come back in a few minutes.",
+    "error_signed_out_text": "Your login has ended. Please log in again.",
+    "error_signed_out_unsaved_text": "Your login has ended, so the last thing you did was not saved. Please log in again.",
+    "go_home": "Go to the home page"
 }

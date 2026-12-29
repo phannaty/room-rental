@@ -85,4 +85,10 @@ return [
     'password_code_too_many' => 'សុំលេខកូដច្រើនពេកសម្រាប់លេខទូរស័ព្ទនេះ។ សូមព្យាយាមម្តងទៀតក្នុងមួយម៉ោងទៀត។',
     'password_code_wrong' => 'លេខកូដនេះមិនត្រឹមត្រូវ ឬចាស់ហើយ។ អ្នកអាចសុំលេខកូដថ្មី។',
     'user_telegram_joined' => 'សួស្តី :name។ បើអ្នកភ្លេចពាក្យសម្ងាត់ Serei Rooms យើងនឹងផ្ញើលេខកូដមកទីនេះ។',
+
+    // Shown when the app cannot open. Both languages are on one page.
+    'error_500_title' => 'មានបញ្ហា',
+    'error_500_text' => 'បញ្ហានេះមកពីខាងយើង។ សូមសាកល្បងម្តងទៀតបន្តិចក្រោយ។',
+    'error_503_title' => 'យើងកំពុងធ្វើបច្ចុប្បន្នភាព Serei Rooms',
+    'error_503_text' => 'សូមត្រឡប់មកវិញបន្តិចក្រោយ។',
 ];

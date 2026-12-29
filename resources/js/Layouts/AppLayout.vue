@@ -2,6 +2,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import LanguageSwitch from '../Components/LanguageSwitch.vue';
+import ServerError from '../Components/ServerError.vue';
 
 defineProps({ title: String, back: String });
 
@@ -62,6 +63,7 @@ const links = computed(() => {
                 <button type="button" class="min-h-11 font-semibold underline underline-offset-4" @click="router.post('/admin/leave')">{{ t('stop_helping') }}</button>
             </div>
             <p v-if="page.props.flash" role="status" class="mb-4 print:hidden rounded-lg bg-[#dff3e4] px-4 py-3 font-semibold text-[#14532d]">{{ page.props.flash }}</p>
+            <ServerError />
             <Link v-if="back" :href="back" class="link inline-flex min-h-11 items-center print:hidden">← {{ t('back') }}</Link>
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-2xl">{{ title }}</h1>

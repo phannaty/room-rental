@@ -85,4 +85,10 @@ return [
     'password_code_too_many' => 'Too many codes for this number. Please try again in one hour.',
     'password_code_wrong' => 'This code is wrong or too old. You can ask for a new one.',
     'user_telegram_joined' => 'Hello :name. If you forget your Serei Rooms password, we will send a code here.',
+
+    // Shown when the app cannot open. Both languages are on one page.
+    'error_500_title' => 'Something went wrong',
+    'error_500_text' => 'The problem is on our side. Please try again in a few minutes.',
+    'error_503_title' => 'We are updating Serei Rooms',
+    'error_503_text' => 'Please come back in a few minutes.',
 ];

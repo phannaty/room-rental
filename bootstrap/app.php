@@ -4,6 +4,7 @@ use App\Http\Controllers\TelegramController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResolveAccount;
 use App\Http\Middleware\SetLocale;
+use App\Support\ErrorPage;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,5 +26,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveAccount::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->respond(ErrorPage::respond(...));
     })->create();

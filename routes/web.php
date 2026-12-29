@@ -149,3 +149,6 @@ Route::middleware('auth')->group(function () {
         });
     });
 });
+
+// Unknown links also get the language and session, for the error page.
+Route::fallback(fn () => abort(404));
