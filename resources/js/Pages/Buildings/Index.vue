@@ -8,7 +8,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import { day, money } from '../../lib/format';
 import { locale, t } from '../../lib/i18n';
 
-const props = defineProps({ buildings: Array, usage: Object, owed: Object, dashboard: Object, remind_telegram: Boolean });
+const props = defineProps({ buildings: Array, full_plan: Number, owed: Object, dashboard: Object, remind_telegram: Boolean });
 const account = usePage().props.account;
 const canManage = account.can_manage_property;
 
@@ -80,6 +80,7 @@ const moreDeposits = computed(() => props.dashboard.deposits.count - props.dashb
             </ol>
         </section>
 
+        <p v-if="full_plan !== null" class="mb-4 rounded-lg bg-repair-wash px-4 py-3 font-semibold text-repair">{{ t('plan_full', { limit: full_plan }) }}</p>
         <TelegramReminder v-if="remind_telegram" />
 
         <div v-if="rooms.total" class="mb-4 grid gap-3" :class="dashboard && 'sm:grid-cols-2'">
@@ -198,11 +199,5 @@ const moreDeposits = computed(() => props.dashboard.deposits.count - props.dashb
             </section>
         </template>
 
-        <div v-if="usage" class="mt-5">
-            <p class="mb-1 text-sm text-soft">{{ usage.limit === null ? t('plan_usage_unlimited', usage) : t('plan_usage', usage) }}</p>
-            <div v-if="usage.limit !== null" class="h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                <div class="h-full rounded-full bg-accent" :style="{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }" />
-            </div>
-        </div>
     </AppLayout>
 </template>

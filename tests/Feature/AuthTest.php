@@ -33,7 +33,7 @@ class AuthTest extends TestCase
         $this->assertSame('+85512345678', $user->phone);
         $this->assertSame('free', Account::firstOrFail()->plan->code);
         $this->get('/')->assertInertia(fn (Page $page) => $page
-            ->where('account.name', 'Sokha Rooms')->where('account.role', 'owner')->where('usage.limit', 10));
+            ->where('account.name', 'Sokha Rooms')->where('account.role', 'owner')->where('full_plan', null));
     }
 
     public function test_the_same_phone_cannot_register_twice_in_another_format(): void

@@ -29,14 +29,16 @@ const links = computed(() => {
     <div class="min-h-dvh pb-24 sm:pb-10">
         <header class="bg-ink text-white print:hidden">
             <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2">
-                <Link v-if="!page.props.user.must_change_password" href="/businesses" class="min-w-0 py-1" :aria-label="t('switch_business')">
-                    <span class="block truncate font-title text-lg font-bold">{{ account?.name ?? t('app_name') }} <span aria-hidden="true">▾</span></span>
+                <Link v-if="!page.props.user.must_change_password" href="/businesses" class="flex min-h-11 min-w-0 flex-col justify-center py-1" :aria-label="t('switch_business')">
+                    <span class="flex gap-1 font-title text-lg font-bold"><span class="truncate">{{ account?.name ?? t('app_name') }}</span><span aria-hidden="true">▾</span></span>
                     <span v-if="account" class="block text-sm">{{ t(account.support ? 'role_admin' : `role_${account.role}`) }}</span>
                 </Link>
                 <span v-else class="font-title text-lg font-bold">{{ t('app_name') }}</span>
-                <div class="flex shrink-0 items-center gap-3">
-                    <Link v-if="account && page.props.user.is_admin" href="/admin" class="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{{ t('landlords') }}</Link>
+                <div class="flex shrink-0 items-center gap-1 sm:gap-3">
+                    <!-- While helping, "stop helping" below leads back there. -->
+                    <Link v-if="account && !account.support && page.props.user.is_admin" href="/admin" class="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{{ t('landlords') }}</Link>
                     <LanguageSwitch />
+                    <button type="button" class="min-h-11 rounded-lg border border-white/60 px-3 font-semibold whitespace-nowrap hover:bg-white hover:text-ink" @click="router.post('/logout')">{{ t('log_out') }}</button>
                 </div>
             </div>
         </header>

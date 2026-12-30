@@ -116,7 +116,7 @@ class AccountIsolationTest extends TestCase
         $this->room($this->building($other, 'Other house'));
 
         $this->actingAs($owner)->get('/')->assertInertia(fn (Page $page) => $page
-            ->has('buildings', 1)->where('buildings.0.name', 'My house')->where('usage.used', 0));
+            ->has('buildings', 1)->where('buildings.0.name', 'My house')->where('full_plan', null));
     }
 
     public function test_the_dashboard_counts_only_the_current_business(): void

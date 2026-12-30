@@ -16,11 +16,14 @@ export function both({ usd, khr }) {
 }
 
 export function dateTime(iso, locale) {
-    return new Intl.DateTimeFormat(locale === 'km' ? 'km-KH-u-nu-latn' : 'en-GB', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'Asia/Phnom_Penh',
-    }).format(new Date(iso));
+    if (locale === 'km') {
+        // Swedish writes "2026-12-31 14:05", which is easy to split.
+        const [date, time] = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Phnom_Penh' }).format(new Date(iso)).split(' ');
+
+        return `${day(date, locale)} ម៉ោង ${time}`;
+    }
+
+    return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Phnom_Penh' }).format(new Date(iso));
 }
 
 // Many browsers do not know the Khmer month names.

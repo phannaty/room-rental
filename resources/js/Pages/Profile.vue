@@ -1,5 +1,5 @@
 <script setup>
-import { router, useForm, usePage } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Field from '../Components/Field.vue';
 import MyTelegram from '../Components/MyTelegram.vue';
@@ -28,6 +28,5 @@ const changePassword = () => password.put('/profile/password', { preserveScroll:
             <button class="btn-quiet" :disabled="password.processing">{{ t('change_password') }}</button>
         </form>
         <MyTelegram v-if="telegram && !user.must_change_password" :telegram="telegram" />
-        <button type="button" class="btn-danger" @click="router.post('/logout')">{{ t('log_out') }}</button>
     </AppLayout>
 </template>

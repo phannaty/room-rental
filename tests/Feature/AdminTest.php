@@ -146,7 +146,7 @@ class AdminTest extends TestCase
         $this->get($url)->assertInertia(fn (Page $page) => $page->where('landlord.plan_code', 'standard')->where('logs.0.before', 'Free')->where('logs.0.after', 'Standard'));
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'account.plan_changed')->count());
 
-        $this->actingAs($owner)->get('/')->assertInertia(fn (Page $page) => $page->where('usage.limit', 50));
+        $this->actingAs($owner)->get('/')->assertInertia(fn (Page $page) => $page->where('full_plan', null)->missing('usage'));
         $this->get('/activity')->assertInertia(fn (Page $page) => $page->where('logs.0.action', 'account.plan_changed')->where('logs.0.user', 'Admin'));
     }
 

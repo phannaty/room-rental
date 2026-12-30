@@ -97,6 +97,24 @@ class PropertyTest extends TestCase
         $this->assertDatabaseCount('rooms', 10);
     }
 
+    public function test_the_plan_is_mentioned_only_when_it_is_full(): void
+    {
+        [$account, $owner] = $this->business();
+        $building = $this->building($account);
+        $caretaker = $this->member($account, Role::Caretaker);
+        $this->within($account, fn () => $building->caretakers()->attach($caretaker->id, ['account_id' => $account->id]));
+        $full = fn (?int $limit) => $this->get('/')->assertInertia(fn (Page $page) => $page->where('full_plan', $limit)->missing('usage'));
+
+        $this->actingAs($owner)->post("/buildings/{$building->ulid}/rooms", $this->roomForm(['to' => '109']))->assertSessionHasNoErrors();
+        $full(null);
+        $this->post("/buildings/{$building->ulid}/rooms", $this->roomForm(['from' => '110']))->assertSessionHasNoErrors();
+        $full(10);
+        $this->actingAs($this->member($account, Role::Manager));
+        $full(10);
+        $this->actingAs($caretaker);
+        $full(null);
+    }
+
     public function test_retired_rooms_free_a_place_but_cannot_come_back_past_the_limit(): void
     {
         [$account, $owner] = $this->business();
@@ -159,7 +177,7 @@ class PropertyTest extends TestCase
         $this->within($account, fn () => $mine->caretakers()->attach($caretaker->id, ['account_id' => $account->id]));
 
         $this->actingAs($caretaker)->get('/')->assertInertia(fn (Page $page) => $page
-            ->has('buildings', 1)->where('buildings.0.name', 'Mine')->where('usage', null));
+            ->has('buildings', 1)->where('buildings.0.name', 'Mine')->where('full_plan', null));
         $this->get("/buildings/{$mine->ulid}")->assertOk();
         $this->get("/buildings/{$hidden->ulid}")->assertNotFound();
         $this->post('/buildings', ['name' => 'X', 'billing_day' => 1, 'due_days' => 1])->assertForbidden();

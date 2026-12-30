@@ -40,6 +40,8 @@ class BuildingController extends Controller
             ])
             ->orderBy('name')->get();
 
+        $limit = $current->account()->plan->room_limit;
+
         return Inertia::render('Buildings/Index', [
             'buildings' => $buildings->map(fn (Building $building) => [
                 'id' => $building->ulid,
@@ -49,11 +51,8 @@ class BuildingController extends Controller
                 'repair' => $building->repair_count,
                 'vacant' => $building->vacant_count,
             ]),
-            // Plan use covers the whole business, so caretakers do not see it.
-            'usage' => $current->membership()->canManageProperty() ? [
-                'used' => RoomLimit::used(),
-                'limit' => $current->account()->plan->room_limit,
-            ] : null,
+            // Only when it is full. How much of the plan is used is for the admin pages.
+            'full_plan' => $current->membership()->canManageProperty() && $limit !== null && RoomLimit::used() >= $limit ? $limit : null,
             'dashboard' => $current->membership()->canManageProperty() ? $dashboard->toArray($buildings) : null,
             // For everyone, caretakers too: each person has their own password.
             'remind_telegram' => $telegram->canConnect($request->user()) && $request->user()->telegram_chat_id === null,
