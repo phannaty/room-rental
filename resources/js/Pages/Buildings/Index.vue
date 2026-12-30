@@ -67,6 +67,12 @@ const moreDeposits = computed(() => props.dashboard.deposits.count - props.dashb
             <Link href="/buildings/create" class="btn">{{ t('add_building') }}</Link>
         </template>
 
+        <!-- Always here, also before the first lease: money is spent from the first day. -->
+        <div v-if="dashboard" class="mb-4 flex flex-wrap gap-2">
+            <Link href="/expenses" class="btn-quiet">{{ t('expenses') }}</Link>
+            <Link href="/report" class="btn-quiet">{{ t('monthly_report') }}</Link>
+        </div>
+
         <section v-if="setup" class="panel mb-4">
             <h2 class="mb-2 text-lg">{{ t('setup_title') }}</h2>
             <ol class="divide-y divide-line">
@@ -165,13 +171,7 @@ const moreDeposits = computed(() => props.dashboard.deposits.count - props.dashb
 
         <template v-if="dashboard && !setup">
             <section class="panel mb-4">
-                <div class="flex flex-wrap items-center justify-between gap-x-4">
-                    <h2 class="text-lg">{{ t('money_received') }}</h2>
-                    <span class="flex flex-wrap gap-x-4">
-                        <Link href="/expenses" class="link inline-flex min-h-11 items-center">{{ t('expenses') }} →</Link>
-                        <Link href="/report" class="link inline-flex min-h-11 items-center">{{ t('monthly_report') }} →</Link>
-                    </span>
-                </div>
+                <h2 class="text-lg">{{ t('money_received') }}</h2>
                 <template v-if="hasMoney">
                     <p class="mb-4 text-sm text-soft">{{ t('money_received_help') }}</p>
                     <MoneyChart :months="dashboard.received" />

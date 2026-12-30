@@ -78,7 +78,7 @@ class BuildingController extends Controller
         return redirect()->route('buildings.show', $building)->with('success', __('messages.saved'));
     }
 
-    public function show(Building $building): Response
+    public function show(Building $building, CurrentAccount $current): Response
     {
         $today = Today::date();
         $rooms = $building->rooms()->with(['activeLease.mainRenter', 'activeLease.rents'])->get()
@@ -96,6 +96,8 @@ class BuildingController extends Controller
         return Inertia::render('Buildings/Show', [
             'building' => $this->toArray($building),
             'rooms' => $rooms,
+            // Prices are only for owners and managers.
+            'prices' => $current->membership()->canManageProperty() ? (object) $building->meterPrices($today) : null,
         ]);
     }
 

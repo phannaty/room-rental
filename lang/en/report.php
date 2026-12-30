@@ -40,7 +40,7 @@ return [
     'paid_on' => 'Paid on',
     'method' => 'How',
     'reference' => 'Transaction number',
-    'expense_repair' => 'Repairs',
+    'expense_repair' => 'Repairs and maintenance',
     'expense_electricity' => 'Electricity bill',
     'expense_water' => 'Water bill',
     'expense_salary' => 'Salaries',

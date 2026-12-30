@@ -5,7 +5,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import { money } from '../../lib/format';
 import { t } from '../../lib/i18n';
 
-const props = defineProps({ building: Object, rooms: Array });
+const props = defineProps({ building: Object, rooms: Array, prices: Object });
 const canManage = usePage().props.account.can_manage_property;
 
 // Like looking at the building: floors in order, doors in a row.
@@ -36,6 +36,16 @@ const floorName = (floor) =>
             <span v-if="building.address" class="block">{{ building.address }}</span>
             {{ t('billing_summary', { day: building.billing_day, due: building.due_days }) }}
         </p>
+
+        <section v-if="prices" class="panel mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p v-for="type in ['electricity', 'water']" :key="type">
+                    {{ t(type) }}:
+                    <strong>{{ prices[type] ? t('price_per', { price: money(prices[type].amount, prices[type].currency), unit: t(`unit_${type}`) }) : t(`${type}_direct`) }}</strong>
+                </p>
+            </div>
+            <Link :href="`/buildings/${building.id}/edit`" class="btn-quiet">{{ t('change_prices') }}</Link>
+        </section>
 
         <div v-if="rooms.length" class="mb-6 flex flex-wrap gap-2">
             <Link :href="`/buildings/${building.id}/readings`" class="btn-quiet">{{ t('read_meters') }}</Link>

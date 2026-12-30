@@ -40,7 +40,7 @@ return [
     'paid_on' => 'ថ្ងៃបង់',
     'method' => 'របៀបបង់',
     'reference' => 'លេខប្រតិបត្តិការ',
-    'expense_repair' => 'ជួសជុល',
+    'expense_repair' => 'ជួសជុល និងថែទាំ',
     'expense_electricity' => 'វិក្កយបត្រភ្លើង',
     'expense_water' => 'វិក្កយបត្រទឹក',
     'expense_salary' => 'ប្រាក់ខែបុគ្គលិក',

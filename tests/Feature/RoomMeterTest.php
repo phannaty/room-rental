@@ -174,6 +174,14 @@ class RoomMeterTest extends TestCase
         $this->within($this->account, fn () => $this->assertSame(['water'], $this->leases['101']->room->fresh()->meterTypes()));
     }
 
+    public function test_the_building_page_shows_the_prices(): void
+    {
+        $this->get($this->url)->assertInertia(fn (Page $page) => $page
+            ->where('prices.electricity', ['amount' => 1000, 'currency' => 'KHR'])->where('prices.water.amount', 2000));
+        $this->within($this->account, fn () => $this->building->changePrice(MeterType::Electricity, null, Currency::KHR, '2027-01-01'));
+        $this->get($this->url)->assertInertia(fn (Page $page) => $page->missing('prices.electricity')->has('prices.water'));
+    }
+
     public function test_the_page_shows_and_saves_only_changes_and_logs_them(): void
     {
         $this->direct('102', 'electricity', true, '2027-02-01');
@@ -222,7 +230,7 @@ class RoomMeterTest extends TestCase
         $this->actingAs($caretaker)->get("$this->url/direct-rooms")->assertForbidden();
         $this->put("$this->url/direct-rooms", $change)->assertForbidden();
         $this->assertDatabaseCount('room_meters', 0);
-        $this->get($this->url)->assertOk();
+        $this->get($this->url)->assertInertia(fn (Page $page) => $page->where('prices', null));
 
         $this->actingAs($this->member($this->account, Role::Manager))->put("$this->url/direct-rooms", $change)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseCount('room_meters', 1);
