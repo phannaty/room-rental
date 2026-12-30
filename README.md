@@ -119,6 +119,7 @@ GitHub also runs the tests on SQLite and PostgreSQL after every push, and checks
 - Wrong payments are voided with a reason. If the money came from the deposit, it goes back
 - Invoices show paid, partly paid, not paid or overdue. The home page and one list show what renters still owe
 - Send an invoice and the KHQR pictures to the renter on Telegram
+- Download an invoice as an image or a PDF, with the KHQR pictures while it is not paid, and send it any way you like
 - Remind renters of unpaid invoices on Telegram: 1 day before the due date, then 3 and 10 days after. Off until the owner turns it on in Settings
 - Tell owners and managers at 8:00 on Telegram what to do: meters to read, rooms to bill, late invoices. Only on days that matter, and each person can turn it off on the Profile page
 
