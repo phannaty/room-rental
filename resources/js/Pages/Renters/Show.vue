@@ -9,7 +9,7 @@ import { day } from '../../lib/format';
 import { locale } from '../../lib/i18n';
 
 defineProps({ renter: Object, stays: Array, agreements: Array, documents: Array, telegram: Object });
-const canManage = usePage().props.account.can_manage_property;
+const { can_manage_property: canManage, can_manage_account: isOwner } = usePage().props.account;
 </script>
 
 <template>
@@ -41,6 +41,7 @@ const canManage = usePage().props.account.can_manage_property;
             <RenterTelegram v-if="telegram" :renter="renter" :telegram="telegram" />
             <RenterAgreements v-if="agreements.length" :agreements="agreements" />
             <Documents v-if="canManage" :documents="documents" :url="`/renters/${renter.id}/documents`" :title="t('id_photos')" :add="t('add_id_photo')" />
+            <p v-if="isOwner"><Link :href="`/renters/${renter.id}/merge`" class="link">{{ t('merge_link') }}</Link></p>
         </div>
     </AppLayout>
 </template>

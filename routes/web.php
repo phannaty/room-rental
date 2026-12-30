@@ -21,6 +21,7 @@ use App\Http\Controllers\MeterReadingController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RenterController;
+use App\Http\Controllers\RenterMergeController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\StaffController;
@@ -148,6 +149,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('renters', RenterController::class)->only(['index', 'show']);
 
         Route::middleware('can:manage-account')->group(function () {
+            Route::get('renters/{renter}/merge', [RenterMergeController::class, 'show'])->name('renters.merge');
+            Route::post('renters/{renter}/merge', [RenterMergeController::class, 'store'])->name('renters.merge.store');
             Route::get('settings', [AccountController::class, 'edit'])->name('settings.edit');
             Route::put('settings', [AccountController::class, 'update'])->name('settings.update');
             Route::post('khqr/{currency}', [KhqrController::class, 'store'])->name('khqr.store');

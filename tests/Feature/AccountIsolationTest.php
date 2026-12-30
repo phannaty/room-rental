@@ -67,7 +67,7 @@ class AccountIsolationTest extends TestCase
 
         foreach ([
             "/rooms/{$room->ulid}", "/rooms/{$room->ulid}/leases/create", "/leases/{$lease->ulid}", "/leases/{$lease->ulid}/edit",
-            "/renters/{$renter->ulid}", "/renters/{$renter->ulid}/edit", "/documents/{$document->ulid}",
+            "/renters/{$renter->ulid}", "/renters/{$renter->ulid}/edit", "/renters/{$renter->ulid}/merge", "/documents/{$document->ulid}",
             "/invoices/{$invoice->ulid}", "/buildings/{$house->ulid}/invoices", "/buildings/{$house->ulid}/readings",
             "/expenses/{$expense->ulid}/receipt", "/expenses?building={$house->ulid}", "/report?building={$house->ulid}",
         ] as $url) {
@@ -76,7 +76,7 @@ class AccountIsolationTest extends TestCase
         foreach ([
             "/rooms/{$room->ulid}/leases", "/leases/{$lease->ulid}/start", "/leases/{$lease->ulid}/end", "/leases/{$lease->ulid}/rents",
             "/leases/{$lease->ulid}/occupants", "/leases/{$lease->ulid}/charges", "/leases/{$lease->ulid}/deposits", "/leases/{$lease->ulid}/documents",
-            "/renters/{$renter->ulid}/documents", "/occupants/{$occupant->ulid}/report", "/occupants/{$occupant->ulid}/leave",
+            "/renters/{$renter->ulid}/documents", "/renters/{$renter->ulid}/merge", "/occupants/{$occupant->ulid}/report", "/occupants/{$occupant->ulid}/leave",
             "/rents/{$rent->ulid}/void", "/charges/{$charge->ulid}/stop", "/deposits/{$deposit->ulid}/void",
             "/leases/{$lease->ulid}/readings", "/readings/{$reading->ulid}/void", "/invoices/{$invoice->ulid}/void", "/invoices/{$invoice->ulid}/payments", "/payments/{$payment->ulid}/void", "/expenses/{$expense->ulid}/void",
             "/leases/{$lease->ulid}/advances", "/advances/{$advance->ulid}/void",

@@ -96,6 +96,7 @@ GitHub also runs the tests on SQLite and PostgreSQL after every push, and checks
 - Private ID photos and contract files. Every opening is in the activity log
 - Signed agreements are added on the lease and also listed on the renter. An active lease without one shows a reminder. Only the owner can delete them
 - Adding a renter with a phone number that is already in the list asks if it is the same person, so nobody is saved twice
+- An owner can merge a renter who was saved twice: leases, stays and ID photos move to one renter, and the duplicate is deleted
 - Caretakers see running leases in their buildings, without deposits, ID details or files
 
 ## What works (step 3)
