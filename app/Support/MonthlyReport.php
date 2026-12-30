@@ -3,11 +3,15 @@
 namespace App\Support;
 
 use App\Enums\Currency;
+use App\Enums\DepositType;
+use App\Enums\ExpenseType;
 use App\Enums\LeaseStatus;
 use App\Enums\LineType;
 use App\Enums\PaymentMethod;
 use App\Enums\RoomStatus;
 use App\Models\Building;
+use App\Models\DepositEntry;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\Payment;
@@ -15,6 +19,7 @@ use App\Models\Room;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection as Rows;
 
 /**
@@ -36,6 +41,27 @@ class MonthlyReport
         $this->from = $first->toDateString();
         $this->end = $first->endOfMonth()->toDateString();
         $this->to = min($this->end, Today::date());
+    }
+
+    /** Read "?month=2026-12&building=…". A strange or future month gives the default month. */
+    public static function fromRequest(Request $request, string $default): self
+    {
+        $month = is_string($request->query('month')) ? $request->query('month') : '';
+        $building = is_string($request->query('building')) ? $request->query('building') : '';
+        $known = preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $month) === 1 && $month <= self::thisMonth();
+
+        return new self($known ? $month : $default, $building === '' ? null : Building::visible()->where('ulid', $building)->firstOrFail());
+    }
+
+    /** What the month and building buttons on a page need. */
+    public function toArray(): array
+    {
+        return [
+            'month' => $this->month,
+            'this_month' => self::thisMonth(),
+            'building' => $this->building?->ulid ?? '',
+            'buildings' => Building::visible()->orderBy('name')->get()->map(fn (Building $building) => ['id' => $building->ulid, 'name' => $building->name]),
+        ];
     }
 
     public static function thisMonth(): string
@@ -64,6 +90,47 @@ class MonthlyReport
     {
         return once(fn () => $this->inBuilding(Payment::valid(), 'invoice.lease.room')
             ->whereBetween('paid_on', [$this->from, $this->end])->with('invoice')->orderBy('paid_on')->orderBy('id')->get());
+    }
+
+    /** Paid in this month, the newest first. For one building, expenses of the whole business are left out. */
+    public function expenses(bool $voided = false): Collection
+    {
+        return once(fn () => Expense::with('building', 'creator')->whereBetween('paid_on', [$this->from, $this->end])
+            ->when(! $voided, fn ($query) => $query->valid())
+            ->when($this->building, fn ($query) => $query->where('building_id', $this->building->id))
+            ->orderByDesc('paid_on')->orderByDesc('id')->get());
+    }
+
+    /** Totals by type, only for types that were used. */
+    public function expenseSummary(): array
+    {
+        $types = $this->expenses()->groupBy(fn (Expense $expense) => $expense->type->value);
+
+        return [
+            'count' => $this->expenses()->count(),
+            'parts' => collect(ExpenseType::cases())->filter(fn (ExpenseType $type) => $types->has($type->value))
+                ->map(fn (ExpenseType $type) => ['type' => $type->value, ...$this->split($types[$type->value])])->values()->all(),
+            ...$this->split($this->expenses()),
+            'worth' => $this->worth($this->expenses(), 'exchange_rate'),
+        ];
+    }
+
+    /** Money kept from deposits: for an unpaid invoice, or for damage. */
+    private function kept(): Collection
+    {
+        return once(function () {
+            $entries = $this->inBuilding(DepositEntry::valid(), 'lease.room')->where('type', DepositType::Deducted)
+                ->whereBetween('happened_on', [$this->from, $this->end])->with('payment.invoice')->get();
+
+            // Damage has no saved rate, so it uses the newest invoice of that day. Then old months keep their numbers.
+            return $entries->each(function (DepositEntry $entry) {
+                $rate = $entry->payment?->invoice->exchange_rate
+                    ?? Invoice::valid()->where('issued_on', '<=', $entry->happened_on)->orderByDesc('issued_on')->orderByDesc('id')->value('exchange_rate')
+                    ?? app(CurrentAccount::class)->account()->exchange_rate;
+                $entry->setAttribute('rate', $rate);
+                $entry->setAttribute('value', $rate === null ? null : ($entry->currency === Currency::USD ? $entry->amount * $rate : $entry->amount * 100));
+            });
+        });
     }
 
     /** Invoices made by the last day, with what was still to pay on that day. */
@@ -107,6 +174,9 @@ class MonthlyReport
         $paid = $this->payments()->groupBy(fn (Payment $payment) => $payment->method->value);
         $new = $this->payments()->where('method', '!=', PaymentMethod::Deposit);
         $rooms = $this->rooms()->countBy('status');
+        $received = $this->worth($new, 'invoice.exchange_rate');
+        $kept = $this->kept()->contains(fn (DepositEntry $entry) => $entry->rate === null) ? null : $this->worth($this->kept(), 'rate');
+        $expenses = $this->expenseSummary();
 
         return [
             'billed' => [
@@ -120,12 +190,16 @@ class MonthlyReport
                 'cash' => $this->split($paid->get(PaymentMethod::Cash->value, collect())),
                 'khqr' => $this->split($paid->get(PaymentMethod::Khqr->value, collect())),
                 ...$this->split($new),
-                'worth' => [
-                    'usd' => $new->groupBy('invoice.exchange_rate')->map(fn ($same, $rate) => Money::divide((int) $same->sum('value'), (int) $rate))->sum(),
-                    'khr' => Money::divide((int) $new->sum('value'), 100),
-                ],
+                'worth' => $received,
             ],
             'deposit' => $this->split($paid->get(PaymentMethod::Deposit->value, collect())),
+            'kept' => [...$this->split($this->kept()), 'worth' => $kept],
+            'expenses' => $expenses,
+            // Only money that moved. Empty when there is no exchange rate to add up both currencies.
+            'profit' => $kept === null ? null : [
+                'usd' => $received['usd'] + $kept['usd'] - $expenses['worth']['usd'],
+                'khr' => $received['khr'] + $kept['khr'] - $expenses['worth']['khr'],
+            ],
             'owed' => [
                 'count' => $this->owed()->count(),
                 'usd' => $this->owed()->sum(fn (Invoice $invoice) => $invoice->remaining()['usd']),
@@ -141,6 +215,15 @@ class MonthlyReport
         return [
             'usd' => (int) $rows->where('currency', Currency::USD)->sum('amount'),
             'khr' => (int) $rows->where('currency', Currency::KHR)->sum('amount'),
+        ];
+    }
+
+    /** Everything in one currency. "value" is in 1/100 riel, and each row has its own rate. */
+    private function worth(Rows $rows, string $rate): array
+    {
+        return [
+            'usd' => (int) $rows->groupBy($rate)->map(fn ($same, $rate) => Money::divide((int) $same->sum('value'), (int) $rate))->sum(),
+            'khr' => Money::divide((int) $rows->sum('value'), 100),
         ];
     }
 

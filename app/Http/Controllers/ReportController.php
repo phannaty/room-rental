@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Building;
 use App\Models\Invoice;
 use App\Support\CurrentAccount;
 use App\Support\MonthlyReport;
@@ -17,15 +16,12 @@ class ReportController extends Controller
 {
     public function show(Request $request): Response
     {
-        $report = $this->report($request);
+        $report = MonthlyReport::fromRequest($request, MonthlyReport::lastMonth());
 
         return Inertia::render('Report', [
-            'month' => $report->month,
-            'this_month' => MonthlyReport::thisMonth(),
+            ...$report->toArray(),
             'to' => $report->to,
             'over' => $report->isOver(),
-            'building' => $report->building?->ulid ?? '',
-            'buildings' => Building::orderBy('name')->get()->map(fn (Building $building) => ['id' => $building->ulid, 'name' => $building->name]),
             'summary' => $report->summary(),
             'owed' => $report->owed()->map(fn (Invoice $invoice) => [
                 'id' => $invoice->ulid,
@@ -42,7 +38,7 @@ class ReportController extends Controller
     /** The file has names and money, so every download is in the activity log. */
     public function download(Request $request, CurrentAccount $current): BinaryFileResponse
     {
-        $report = $this->report($request);
+        $report = MonthlyReport::fromRequest($request, MonthlyReport::lastMonth());
         $path = tempnam(sys_get_temp_dir(), 'report');
         (new ReportFile($report, $current->account()->name))->save($path);
         $current->account()->audit('report_downloaded', [], ['month' => $report->month, ...($report->building ? ['building' => $report->building->name] : [])]);
@@ -51,17 +47,5 @@ class ReportController extends Controller
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'private, no-store',
         ])->deleteFileAfterSend();
-    }
-
-    private function report(Request $request): MonthlyReport
-    {
-        $month = is_string($request->query('month')) ? $request->query('month') : '';
-        $known = preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $month) === 1 && $month <= MonthlyReport::thisMonth();
-        $building = is_string($request->query('building')) ? $request->query('building') : '';
-
-        return new MonthlyReport(
-            $known ? $month : MonthlyReport::lastMonth(),
-            $building === '' ? null : Building::where('ulid', $building)->firstOrFail(),
-        );
     }
 }

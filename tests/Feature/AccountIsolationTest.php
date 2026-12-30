@@ -6,6 +6,7 @@ use App\Enums\MembershipStatus;
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\Building;
+use App\Models\Expense;
 use App\Models\Renter;
 use App\Support\InvoiceMaker;
 use Illuminate\Database\QueryException;
@@ -59,6 +60,7 @@ class AccountIsolationTest extends TestCase
             ]),
         ]);
         $payment = $this->within($other, fn () => $invoice->payments()->create(['method' => 'cash', 'amount' => 1, 'currency' => 'USD', 'value' => 1, 'paid_on' => '2027-02-01']));
+        $expense = $this->within($other, fn () => Expense::create(['type' => 'tax', 'amount' => 1, 'currency' => 'USD', 'exchange_rate' => 4000, 'value' => 4000, 'paid_on' => '2027-01-01', 'receipt_path' => 'x.jpg']));
         config(['services.telegram' => ['token' => 'x', 'username' => 'x_bot', 'webhook_secret' => 'x']]);
         $this->actingAs($owner);
 
@@ -66,6 +68,7 @@ class AccountIsolationTest extends TestCase
             "/rooms/{$room->ulid}", "/rooms/{$room->ulid}/leases/create", "/leases/{$lease->ulid}", "/leases/{$lease->ulid}/edit",
             "/renters/{$renter->ulid}", "/renters/{$renter->ulid}/edit", "/documents/{$document->ulid}",
             "/invoices/{$invoice->ulid}", "/buildings/{$house->ulid}/invoices", "/buildings/{$house->ulid}/readings",
+            "/expenses/{$expense->ulid}/receipt", "/expenses?building={$house->ulid}", "/report?building={$house->ulid}",
         ] as $url) {
             $this->get($url)->assertNotFound();
         }
@@ -74,7 +77,7 @@ class AccountIsolationTest extends TestCase
             "/leases/{$lease->ulid}/occupants", "/leases/{$lease->ulid}/charges", "/leases/{$lease->ulid}/deposits", "/leases/{$lease->ulid}/documents",
             "/renters/{$renter->ulid}/documents", "/occupants/{$occupant->ulid}/report", "/occupants/{$occupant->ulid}/leave",
             "/rents/{$rent->ulid}/void", "/charges/{$charge->ulid}/stop", "/deposits/{$deposit->ulid}/void",
-            "/leases/{$lease->ulid}/readings", "/readings/{$reading->ulid}/void", "/invoices/{$invoice->ulid}/void", "/invoices/{$invoice->ulid}/payments", "/payments/{$payment->ulid}/void",
+            "/leases/{$lease->ulid}/readings", "/readings/{$reading->ulid}/void", "/invoices/{$invoice->ulid}/void", "/invoices/{$invoice->ulid}/payments", "/payments/{$payment->ulid}/void", "/expenses/{$expense->ulid}/void",
             "/invoices/{$invoice->ulid}/telegram", "/renters/{$renter->ulid}/telegram",
             "/buildings/{$house->ulid}/invoices", "/buildings/{$house->ulid}/readings",
         ] as $url) {
@@ -83,6 +86,7 @@ class AccountIsolationTest extends TestCase
         $this->put("/leases/{$lease->ulid}")->assertNotFound();
         $this->put("/renters/{$renter->ulid}", ['name' => 'Stolen'])->assertNotFound();
         $this->delete("/renters/{$renter->ulid}/telegram")->assertNotFound();
+        $this->get('/expenses?month=2027-01')->assertInertia(fn (Page $page) => $page->has('expenses', 0)->where('summary.count', 0));
         $this->get('/debts')->assertInertia(fn (Page $page) => $page->has('invoices', 0));
         $this->delete("/leases/{$lease->ulid}")->assertNotFound();
         $this->delete("/documents/{$document->ulid}")->assertNotFound();

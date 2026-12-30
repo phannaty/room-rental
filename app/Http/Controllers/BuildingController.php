@@ -103,7 +103,7 @@ class BuildingController extends Controller
     public function edit(Building $building): Response
     {
         return Inertia::render('Buildings/Form', [
-            'building' => [...$this->toArray($building), ...$this->prices($building), 'today' => Today::date(), 'can_delete' => $building->rooms()->doesntExist()],
+            'building' => [...$this->toArray($building), ...$this->prices($building), 'today' => Today::date(), 'can_delete' => $building->rooms()->doesntExist() && $building->expenses()->doesntExist()],
         ]);
     }
 
@@ -122,6 +122,11 @@ class BuildingController extends Controller
     {
         if ($building->rooms()->exists()) {
             return back()->withErrors(['delete' => __('messages.building_has_rooms')]);
+        }
+
+        // Money rows are never deleted, also when they are voided.
+        if ($building->expenses()->exists()) {
+            return back()->withErrors(['delete' => __('messages.building_has_expenses')]);
         }
 
         $building->delete();

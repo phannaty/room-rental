@@ -15,7 +15,7 @@ function show(action, field, value) {
     if (['is_special', 'reminders'].includes(field)) return t(Number(value) ? 'yes' : 'no');
     if (field === 'method') return t(`method_${value}`);
     if (field === 'basis') return t(`basis_${value}`);
-    if (field === 'type') return t(action.startsWith('meter_') ? value : `deposit_${value}`);
+    if (field === 'type') return t(action.startsWith('meter_') ? value : `${action.startsWith('expense.') ? 'expense' : 'deposit'}_${value}`);
     if (field === 'id_type') return t(`id_${value}`);
     if (/^\d{4}-\d\d-\d\d$/.test(value)) return day(value, locale());
     if (field === 'status' && action.startsWith('lease.')) return t(`lease_status_${value}`);
@@ -25,7 +25,7 @@ function show(action, field, value) {
 }
 
 const changes = (log) =>
-    (log.action.endsWith('.created') && !/^(deposit_entry|lease_rent|lease_charge|meter_reading|meter_price|invoice|payment)\./.test(log.action)) || log.action.endsWith('.deleted')
+    (log.action.endsWith('.created') && !/^(deposit_entry|lease_rent|lease_charge|meter_reading|meter_price|invoice|payment|expense)\./.test(log.action)) || log.action.endsWith('.deleted')
         ? []
         : Object.keys(log.after).map((field) => ({
               field,

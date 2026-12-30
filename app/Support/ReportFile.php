@@ -36,6 +36,7 @@ class ReportFile
         $this->summary();
         $this->invoices();
         $this->payments();
+        $this->expenses();
         $this->owed();
         $this->vacant();
         $this->writer->close();
@@ -66,6 +67,29 @@ class ReportFile
         $money('total', $sum['received']);
         $money('worth', $sum['received']['worth']);
         $money('method_deposit', $sum['deposit']);
+        $this->row([]);
+
+        $this->heading(['expenses', 'usd', 'khr']);
+        foreach ($sum['expenses']['parts'] as $part) {
+            $money('expense_'.$part['type'], $part);
+        }
+        $money('total', $sum['expenses']);
+        $money('worth', $sum['expenses']['worth']);
+        $this->row([]);
+
+        $this->heading(['profit', 'usd', 'khr']);
+        if ($sum['profit']) {
+            $money('received', $sum['received']['worth']);
+            $money('kept', $sum['kept']['worth']);
+            $money('expenses_minus', $sum['expenses']['worth']);
+            $money('profit', $sum['profit']);
+        } else {
+            $this->row([$this->text($this->say('profit_needs_rate'))]);
+        }
+        $this->row([$this->text($this->say('profit_help'))]);
+        if ($this->report->building) {
+            $this->row([$this->text($this->say('expenses_one_building'))]);
+        }
         $this->row([]);
 
         $this->heading(['owed', 'usd', 'khr']);
@@ -106,6 +130,21 @@ class ReportFile
                 $this->text($payment->invoice->room_title), $this->text($this->say('method_'.$payment->method->value)), $this->text($payment->reference),
                 $payment->currency === Currency::USD ? $this->usd($payment->amount) : new EmptyCell(null),
                 $payment->currency === Currency::KHR ? $this->khr($payment->amount) : new EmptyCell(null),
+            ]);
+        }
+    }
+
+    private function expenses(): void
+    {
+        $this->sheet('expenses', [13, 24, 28, 40, 14, 16]);
+        $this->heading(['paid_on', 'type', 'building', 'note', 'usd', 'khr']);
+
+        foreach ($this->report->expenses() as $expense) {
+            $this->row([
+                $this->date($expense->paid_on), $this->text($this->say('expense_'.$expense->type->value)),
+                $this->text($expense->building?->name ?? $this->say('whole_business')), $this->text($expense->note),
+                $expense->currency === Currency::USD ? $this->usd($expense->amount) : new EmptyCell(null),
+                $expense->currency === Currency::KHR ? $this->khr($expense->amount) : new EmptyCell(null),
             ]);
         }
     }

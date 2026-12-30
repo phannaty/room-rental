@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuildingController;
 use App\Http\Controllers\DepositEntryController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\KhqrController;
@@ -115,6 +116,10 @@ Route::middleware('auth')->group(function () {
             Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->name('invoices.void');
             Route::get('report', [ReportController::class, 'show'])->name('report');
             Route::get('report/download', [ReportController::class, 'download'])->name('report.download')->middleware('throttle:30,1');
+            Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+            Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+            Route::post('expenses/{expense}/void', [ExpenseController::class, 'void'])->name('expenses.void');
+            Route::get('expenses/{expense}/receipt', [ExpenseController::class, 'receipt'])->name('expenses.receipt');
             Route::get('debts', [PaymentController::class, 'debts'])->name('debts');
             Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('payments.store');
             Route::post('payments/{payment}/void', [PaymentController::class, 'void'])->name('payments.void');

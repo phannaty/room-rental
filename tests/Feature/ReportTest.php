@@ -152,11 +152,11 @@ class ReportTest extends TestCase
         // The reader guesses a formula from the "=", so look at the file itself.
         $zip = new ZipArchive;
         $zip->open($path);
-        $xml = implode('', array_map(fn (int $i) => $zip->getFromName("xl/worksheets/sheet{$i}.xml"), range(1, 5)));
+        $xml = implode('', array_map(fn (int $i) => $zip->getFromName("xl/worksheets/sheet{$i}.xml"), range(1, 6)));
         $this->assertStringContainsString('<t>=1+1</t>', $xml);
         $this->assertDoesNotMatchRegularExpression('/<f[ >]/', $xml);
-        $this->assertCount(5, $sheets);
-        [$summary, $invoices, $payments, , $vacant] = array_values($sheets);
+        $this->assertCount(6, $sheets);
+        [$summary, $invoices, $payments, , , $vacant] = array_values($sheets);
         $this->assertContains(__('report.line_rent'), array_column($summary, 0));
         $this->assertSame('=1+1', $invoices[1][1]);
         $this->assertSame('ផ្ទះ / 101', $invoices[1][2]);

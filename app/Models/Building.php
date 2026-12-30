@@ -29,6 +29,11 @@ class Building extends Model
         return $this->hasMany(Room::class);
     }
 
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
     public function prices(): HasMany
     {
         return $this->hasMany(MeterPrice::class);

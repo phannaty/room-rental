@@ -1,52 +1,37 @@
 <script setup>
-import { Link, router } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import Field from '../Components/Field.vue';
+import MonthBar from '../Components/MonthBar.vue';
 import AppLayout from '../Layouts/AppLayout.vue';
-import { day, money, monthYear } from '../lib/format';
+import { both, day, money } from '../lib/format';
 import { locale, t } from '../lib/i18n';
 
 const props = defineProps({ month: String, this_month: String, to: String, over: Boolean, building: String, buildings: Array, summary: Object, owed: Array, vacant: Array });
 
-function move(step) {
-    const [year, month] = props.month.split('-').map(Number);
+const file = computed(() => `/report/download?month=${props.month}${props.building ? `&building=${props.building}` : ''}`);
 
-    return new Date(Date.UTC(year, month - 1 + step, 1)).toISOString().slice(0, 7);
-}
-const url = (month, building = props.building, path = '/report') => `${path}?month=${month}${building ? `&building=${building}` : ''}`;
-const next = computed(() => move(1));
-
-/** "$120 + 40,000 ៛": the two currencies are never mixed. */
-const both = (row) => [(row.usd || !row.khr) && money(row.usd, 'USD'), row.khr && money(row.khr, 'KHR')].filter(Boolean).join(' + ');
 const billed = computed(() => props.summary.billed.parts.map((part) => ({ label: part.type === 'charge' ? t('other_charges') : t(`line_${part.type}`), text: both(part) })));
+const spent = computed(() => props.summary.expenses.parts.map((part) => ({ label: t(`expense_${part.type}`), text: both(part) })));
 const received = computed(() => ['cash', 'khqr'].map((method) => ({ label: t(`method_${method}`), text: both(props.summary.received[method]) })));
+const result = computed(() => [
+    { label: t('report_received'), sign: '+', usd: props.summary.received.worth.usd },
+    { label: t('report_kept'), sign: '+', usd: props.summary.kept.worth?.usd ?? 0 },
+    { label: t('expenses'), sign: '−', usd: props.summary.expenses.worth.usd },
+]);
 </script>
 
 <template>
     <AppLayout :title="t('monthly_report')" back="/">
         <template #actions>
             <!-- A file, not a page, so a normal link. -->
-            <a :href="url(month, building, '/report/download')" class="btn print:hidden">{{ t('download_excel') }}</a>
+            <a :href="file" class="btn print:hidden">{{ t('download_excel') }}</a>
         </template>
 
-        <div class="mb-4 flex items-center justify-between gap-2">
-            <Link :href="url(move(-1))" class="btn-quiet print:hidden" :aria-label="t('month_before')">←</Link>
-            <p class="text-center font-title text-xl font-bold" aria-live="polite">{{ monthYear(month, locale()) }}</p>
-            <Link v-if="next <= this_month" :href="url(next)" class="btn-quiet print:hidden" :aria-label="t('month_after')">→</Link>
-            <span v-else class="w-12" />
-        </div>
-        <Field v-if="buildings.length > 1" :label="t('building')" class="mb-4">
-            <template #default="{ id }">
-                <select :id="id" :value="building" class="field" @change="router.get(url(month, $event.target.value))">
-                    <option value="">{{ t('all_buildings') }}</option>
-                    <option v-for="item in buildings" :key="item.id" :value="item.id">{{ item.name }}</option>
-                </select>
-            </template>
-        </Field>
+        <MonthBar path="/report" :month="month" :this-month="this_month" :building="building" :buildings="buildings" />
         <p v-if="!over" class="mt-4 mb-4 rounded-lg bg-repair-wash px-4 py-3 font-semibold text-repair">{{ t('month_not_over') }}</p>
 
         <div class="mt-4 grid items-start gap-4 sm:grid-cols-2">
-            <section v-for="part in [{ key: 'billed', rows: billed }, { key: 'received', rows: received }]" :key="part.key" class="panel">
+            <section v-for="part in [{ key: 'billed', rows: billed }, { key: 'received', rows: received }, { key: 'expenses', rows: spent }]" :key="part.key" class="panel">
                 <h2 class="text-lg">{{ t(`report_${part.key}`) }}</h2>
                 <p class="text-sm text-soft">{{ t(`report_${part.key}_help`) }}</p>
                 <p class="mt-2 font-title text-2xl font-bold">{{ both(summary[part.key]) }}</p>
@@ -63,8 +48,26 @@ const received = computed(() => ['cash', 'khqr'].map((method) => ({ label: t(`me
             </section>
 
             <section class="panel">
+                <h2 class="text-lg">{{ t(summary.profit?.usd < 0 ? 'loss' : 'profit') }}</h2>
+                <p class="text-sm text-soft">{{ t('profit_help') }}</p>
+                <template v-if="summary.profit">
+                    <p class="mt-2 font-title text-2xl font-bold" :class="{ 'text-danger': summary.profit.usd < 0 }">{{ money(Math.abs(summary.profit.usd), 'USD') }}</p>
+                    <p class="text-sm">{{ t('or') }} {{ money(Math.abs(summary.profit.khr), 'KHR') }}</p>
+                    <dl class="mt-3 divide-y divide-line border-t border-line">
+                        <div v-for="row in result" :key="row.label" class="flex justify-between gap-4 py-2">
+                            <dt>{{ row.label }}</dt>
+                            <dd class="shrink-0 text-right font-semibold tabular-nums">{{ row.sign }} {{ money(row.usd, 'USD') }}</dd>
+                        </div>
+                    </dl>
+                </template>
+                <p v-else class="mt-2 font-semibold text-repair">{{ t('profit_needs_rate') }}</p>
+                <p v-if="building" class="mt-2 rounded-lg bg-wash px-3 py-2 text-sm">{{ t('expenses_one_building') }}</p>
+                <Link :href="`/expenses?month=${month}${building ? `&building=${building}` : ''}`" class="link mt-2 inline-flex min-h-11 items-center print:hidden">{{ t('expenses') }} →</Link>
+            </section>
+
+            <section class="panel">
                 <h2 class="text-lg">{{ t('report_owed') }}</h2>
-                <p class="text-sm text-soft">{{ t('report_on_day', { date: day(to, locale()) }) }}. {{ t('report_owed_help') }}</p>
+                <p class="text-sm text-soft">{{ t('report_on_day', { date: day(to, locale()) }) }}<span class="block">{{ t('report_owed_help') }}</span></p>
                 <p class="mt-2 font-title text-2xl font-bold">{{ money(summary.owed.usd, 'USD') }}</p>
                 <p v-if="summary.owed.khr" class="text-sm">{{ t('or') }} {{ money(summary.owed.khr, 'KHR') }}</p>
                 <ul v-if="owed.length" class="mt-3 divide-y divide-line border-t border-line">

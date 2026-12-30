@@ -10,6 +10,11 @@ export function money(amount, currency) {
     return `${amount.toLocaleString('en-US')} ៛`;
 }
 
+/** "$120 + 40,000 ៛": the two currencies are never mixed. */
+export function both({ usd, khr }) {
+    return [(usd || !khr) && money(usd, 'USD'), khr && money(khr, 'KHR')].filter(Boolean).join(' + ');
+}
+
 export function dateTime(iso, locale) {
     return new Intl.DateTimeFormat(locale === 'km' ? 'km-KH-u-nu-latn' : 'en-GB', {
         dateStyle: 'medium',

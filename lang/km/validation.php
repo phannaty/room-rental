@@ -79,5 +79,7 @@ return [
         'nationality' => 'សញ្ជាតិ',
         'basis' => 'របៀបគិត',
         'type' => 'ប្រភេទ',
+        'receipt' => 'បង្កាន់ដៃ',
+        'building' => 'អគារ',
     ],
 ];
