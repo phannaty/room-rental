@@ -39,7 +39,7 @@ All names, phone numbers and amounts here are demo data.
 
 ## Run it
 
-You need PHP 8.3 or newer, Composer 2, and Node 22.12 or newer.
+You need PHP 8.4.1 or newer, Composer 2, and Node 22.12 or newer.
 
 First time only:
 
@@ -68,6 +68,8 @@ To clear everything and load the demo data again: `php artisan migrate:fresh --s
 ```bash
 php artisan test
 ```
+
+GitHub also runs the tests on SQLite and PostgreSQL after every push, and checks the style, the build and security warnings.
 
 ## What works (step 1)
 
