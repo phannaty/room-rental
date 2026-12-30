@@ -1,7 +1,6 @@
 {
     "app_name": "Serei Rooms",
     "app_name_accent": "Rooms",
-    "tagline": "Every room, one place.",
     "log_in": "Log in",
     "log_out": "Log out",
     "register": "Create a login",
@@ -509,7 +508,7 @@
     "setup_rate": "Set the dollar and riel rate",
     "setup_lease": "Choose a room and add its renter",
     "setup_done": "Done",
-    "forgot_link": "Forgot your password?",
+    "forgot_link": "Forgot password?",
     "forgot_title": "Forgot password",
     "forgot_help": "Enter your login phone number. We send a code to your Telegram.",
     "forgot_send": "Send me a code",
