@@ -8,13 +8,17 @@ import { day } from '../../lib/format';
 import { locale, t } from '../../lib/i18n';
 
 const props = defineProps({ building: Object });
+// A new building has no answer yet, so nobody forgets this question.
+const billed = (type) => (props.building ? props.building[`${type}_price`] !== null : null);
 const form = useForm({
     name: props.building?.name ?? '',
     address: props.building?.address ?? '',
     billing_day: props.building?.billing_day ?? 1,
     due_days: props.building?.due_days ?? 5,
+    electricity_billed: billed('electricity'),
     electricity_price: props.building?.electricity_price ?? '',
     electricity_currency: props.building?.electricity_currency ?? 'KHR',
+    water_billed: billed('water'),
     water_price: props.building?.water_price ?? '',
     water_currency: props.building?.water_currency ?? 'KHR',
     prices_from: props.building?.today ?? '',
@@ -24,7 +28,7 @@ const newPrice = computed(
     () =>
         props.building &&
         ['electricity', 'water'].some((type) => {
-            const price = form[`${type}_price`];
+            const price = form[`${type}_billed`] ? form[`${type}_price`] : '';
 
             return price !== (props.building[`${type}_price`] ?? '') || (price && form[`${type}_currency`] !== props.building[`${type}_currency`]);
         }),
@@ -44,9 +48,15 @@ const remove = () => window.confirm(t('delete_building_confirm')) && router.dele
                 <Field v-model="form.due_days" :label="t('due_days')" :error="form.errors.due_days" type="number" min="0" max="30" required />
             </div>
             <fieldset v-for="type in ['electricity', 'water']" :key="type" class="space-y-3 border-t border-line pt-4">
-                <Field v-model="form[`${type}_price`]" :label="t(`${type}_price`)" :error="form.errors[`${type}_price`]" :help="t('meter_price_help')" inputmode="decimal" optional />
+                <Choices
+                    v-model="form[`${type}_billed`]"
+                    :label="t(`${type}_who`)"
+                    :error="form.errors[`${type}_billed`]"
+                    :options="[{ value: true, label: t('who_landlord'), help: t('who_landlord_help') }, { value: false, label: t(`${type}_direct`), help: t(`${type}_direct_help`) }]"
+                />
+                <Field v-if="form[`${type}_billed`]" v-model="form[`${type}_price`]" :label="t(`${type}_price`)" :error="form.errors[`${type}_price`]" inputmode="decimal" required />
                 <p v-if="building?.[`${type}_later`]" class="text-sm text-soft">{{ t('price_later', { date: day(building[`${type}_later`], locale()) }) }}</p>
-                <Choices v-if="form[`${type}_price`]" v-model="form[`${type}_currency`]" columns :label="t('currency')" :error="form.errors[`${type}_currency`]" :options="[{ value: 'KHR', label: t('khr') }, { value: 'USD', label: t('usd') }]" />
+                <Choices v-if="form[`${type}_billed`] && form[`${type}_price`]" v-model="form[`${type}_currency`]" columns :label="t('currency')" :error="form.errors[`${type}_currency`]" :options="[{ value: 'KHR', label: t('khr') }, { value: 'USD', label: t('usd') }]" />
             </fieldset>
             <Field v-if="newPrice" v-model="form.prices_from" :label="t('prices_from')" :error="form.errors.prices_from" :help="t('prices_from_help')" type="date" required />
             <button class="btn" :disabled="form.processing">{{ t('save') }}</button>

@@ -29,7 +29,6 @@ const setup = computed(() => {
     return [
         { label: 'setup_rooms', done: steps.rooms, href: building ? `${building}/rooms/create` : '/buildings/create' },
         { label: 'setup_rate', done: steps.rate, href: account.can_manage_account ? '/settings' : null },
-        { label: 'setup_prices', done: steps.prices, href: building ? `${building}/edit` : null },
         { label: 'setup_lease', done: steps.lease, href: steps.rooms ? building : null },
     ];
 });

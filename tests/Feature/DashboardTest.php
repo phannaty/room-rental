@@ -29,7 +29,7 @@ class DashboardTest extends TestCase
     public function test_a_new_business_sees_the_first_steps(): void
     {
         $this->home()->assertInertia(fn (Page $page) => $page
-            ->where('dashboard.setup', ['building' => null, 'rooms' => false, 'rate' => false, 'prices' => false, 'lease' => false])
+            ->where('dashboard.setup', ['building' => null, 'rooms' => false, 'rate' => false, 'lease' => false])
             ->where('dashboard.rent', ['usd' => 0, 'khr' => 0])->has('dashboard.received', 6)->has('dashboard.payments', 0));
 
         $building = $this->building($this->account);

@@ -137,10 +137,17 @@ class BuildingController extends Controller
     {
         $rules = $messages = [];
         foreach (MeterType::cases() as $type) {
-            [$price, $currency] = [$type->value.'_price', $type->value.'_currency'];
+            [$price, $currency, $billed] = [$type->value.'_price', $type->value.'_currency', $type->value.'_billed'];
+            // Renters who pay EDC or the water company directly: no price, so no meter to read and no line on the invoice.
+            $isBilled = $request->boolean($billed);
+            if (! $isBilled) {
+                $request->merge([$price => null]);
+            }
+            $rules[$billed] = ['required', 'boolean'];
+            $messages["$billed.required"] = __('messages.choose_who_is_paid');
             $rules[$currency] = ['required_with:'.$price, Rule::enum(Currency::class)];
             $money = $this->moneyRules($request, $price, Currency::tryFrom((string) $request->string($currency)));
-            $rules[$price] = ['nullable', ...array_slice($money, 1)];
+            $rules[$price] = $isBilled ? $money : ['nullable'];
             $messages += $this->moneyMessages($price);
         }
 

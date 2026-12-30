@@ -57,6 +57,7 @@ return [
     'reading_too_early' => 'The last reading was on :date. Choose that day or later.',
     'reading_not_active' => 'A reading must be between the start and the end of the lease.',
     'reading_void_latest' => 'Only the latest reading can be voided, and only while it is not on an invoice.',
+    'choose_who_is_paid' => 'Choose who the renters pay.',
     'no_readings' => 'Enter at least one reading.',
     'readings_saved' => 'Readings saved: :count.',
     'no_invoices_ready' => 'No invoice is ready yet. See the reason next to each room.',

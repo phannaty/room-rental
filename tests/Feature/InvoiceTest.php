@@ -228,7 +228,7 @@ class InvoiceTest extends TestCase
     public function test_a_month_keeps_the_price_of_its_last_day(): void
     {
         $this->start();
-        $form = ['name' => 'House A', 'billing_day' => 1, 'due_days' => 5, 'electricity_currency' => 'KHR', 'water_price' => '2000', 'water_currency' => 'KHR'];
+        $form = ['name' => 'House A', 'billing_day' => 1, 'due_days' => 5, 'electricity_billed' => true, 'water_billed' => true, 'electricity_currency' => 'KHR', 'water_price' => '2000', 'water_currency' => 'KHR'];
         $this->travelTo('2027-01-20 03:00:00');
         $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '1500', 'prices_from' => 'soon'])->assertSessionHasErrors('prices_from');
         $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '1500', 'prices_from' => '2027-02-01'])->assertRedirect()->assertSessionHasNoErrors();
@@ -300,7 +300,7 @@ class InvoiceTest extends TestCase
 
     public function test_a_building_without_rooms_can_be_deleted_with_its_prices(): void
     {
-        $this->post('/buildings', ['name' => 'Empty', 'billing_day' => 1, 'due_days' => 5, 'electricity_price' => '900', 'electricity_currency' => 'KHR', 'water_price' => '', 'water_currency' => 'KHR'])->assertSessionHasNoErrors();
+        $this->post('/buildings', ['name' => 'Empty', 'billing_day' => 1, 'due_days' => 5, 'electricity_billed' => true, 'water_billed' => false, 'electricity_price' => '900', 'electricity_currency' => 'KHR', 'water_price' => '', 'water_currency' => 'KHR'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('meter_prices', ['amount' => 900, 'starts_on' => null]);
         $empty = $this->within($this->account, fn () => Building::firstWhere('name', 'Empty'));
         $this->delete("/buildings/{$empty->ulid}")->assertRedirect()->assertSessionHasNoErrors();
@@ -362,7 +362,7 @@ class InvoiceTest extends TestCase
 
     public function test_building_prices_are_saved_and_logged(): void
     {
-        $form = ['name' => 'House A', 'billing_day' => 1, 'due_days' => 5, 'electricity_currency' => 'USD', 'water_price' => '', 'water_currency' => 'KHR'];
+        $form = ['name' => 'House A', 'billing_day' => 1, 'due_days' => 5, 'electricity_billed' => true, 'water_billed' => false, 'electricity_currency' => 'USD', 'water_price' => '', 'water_currency' => 'KHR'];
         $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '0'])->assertSessionHasErrors('electricity_price');
         $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '0.25'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('meter_prices', ['type' => 'electricity', 'amount' => 25, 'currency' => 'USD', 'starts_on' => '2027-01-01']);
@@ -373,6 +373,26 @@ class InvoiceTest extends TestCase
         $this->put("/buildings/{$this->building->ulid}", [...$form, 'electricity_price' => '0.25'])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('meter_prices', 4);
         $this->get("/buildings/{$this->building->ulid}/edit")->assertInertia(fn (Page $page) => $page->where('building.electricity_price', '0.25'));
+    }
+
+    public function test_renters_who_pay_edc_directly_have_no_electricity_on_the_invoice(): void
+    {
+        $url = "/buildings/{$this->building->ulid}";
+        $form = ['name' => 'House A', 'billing_day' => 1, 'due_days' => 5, 'water_billed' => true, 'water_price' => '2000', 'water_currency' => 'KHR', 'electricity_currency' => 'KHR'];
+        $this->put($url, $form)->assertSessionHasErrors(['electricity_billed' => __('messages.choose_who_is_paid')]);
+        $this->put($url, [...$form, 'electricity_billed' => true, 'electricity_price' => ''])->assertSessionHasErrors('electricity_price');
+        $this->start();
+
+        // A price that is still in the hidden field is not used.
+        $this->put($url, [...$form, 'electricity_billed' => false, 'electricity_price' => '1000', 'prices_from' => '2027-01-01'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get("$url/edit")->assertInertia(fn (Page $page) => $page->where('building.electricity_price', null)->where('building.water_price', '2000'));
+        $this->get("$url/readings")->assertInertia(fn (Page $page) => $page->where('types', ['water']));
+
+        $this->travelTo('2027-02-01 03:00:00');
+        $this->post("$url/readings", ['read_on' => '2027-02-01', 'readings' => [['lease' => $this->lease->ulid, 'water' => '15']]])->assertRedirect()->assertSessionHasNoErrors();
+        $this->bill()->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('invoice_lines', ['type' => 'water']);
+        $this->assertDatabaseMissing('invoice_lines', ['type' => 'electricity']);
     }
 
     public function test_caretakers_read_meters_in_their_buildings_but_do_not_see_invoices(): void

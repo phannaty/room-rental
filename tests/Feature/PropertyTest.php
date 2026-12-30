@@ -14,7 +14,7 @@ class PropertyTest extends TestCase
     public function test_an_owner_adds_changes_and_deletes_a_building(): void
     {
         [$account, $owner] = $this->business();
-        $form = ['name' => 'House A', 'address' => 'Street 1', 'billing_day' => 25, 'due_days' => 7];
+        $form = ['name' => 'House A', 'address' => 'Street 1', 'billing_day' => 25, 'due_days' => 7, 'electricity_billed' => false, 'water_billed' => false];
 
         $this->actingAs($owner)->get('/buildings/create')->assertOk();
         $this->post('/buildings', $form)->assertSessionHasNoErrors();
