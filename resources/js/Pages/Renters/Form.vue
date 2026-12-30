@@ -1,12 +1,14 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
 import Field from '../../Components/Field.vue';
+import SamePerson from '../../Components/SamePerson.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 
 const props = defineProps({ renter: Object });
 const form = useForm({
     name: props.renter?.name ?? '',
     phone: props.renter?.phone ?? '',
+    different_person: false,
     nationality: props.renter?.nationality ?? '',
     id_type: props.renter?.id_type ?? '',
     id_number: props.renter?.id_number ?? '',
@@ -20,6 +22,7 @@ const submit = () => (props.renter ? form.put(url) : form.post(url));
         <form class="panel max-w-lg space-y-4" @submit.prevent="submit">
             <Field v-model="form.name" :label="t('name')" :error="form.errors.name" autocomplete="off" required />
             <Field v-model="form.phone" :label="t('phone')" :error="form.errors.phone" type="tel" autocomplete="off" placeholder="012 345 678" optional />
+            <SamePerson :form="form" :phone="form.phone" />
             <Field v-model="form.nationality" :label="t('nationality')" :error="form.errors.nationality" autocomplete="off" optional />
             <Field :label="t('id_type')" :error="form.errors.id_type" optional>
                 <template #default="{ id }">

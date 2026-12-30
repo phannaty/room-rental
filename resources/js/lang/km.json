@@ -586,5 +586,8 @@
     "todo_more_advances": "និងប្រាក់បង់មុន {count} ទៀតដែលត្រូវសងវិញ",
     "report_early": "ក្នុងនេះមានប្រាក់បង់មុន {amount}។",
     "report_advance": "វិក្កយបត្របង់ដោយប្រាក់បង់មុន៖ {amount}។ នេះមិនមែនជាប្រាក់ថ្មីទេ។",
-    "report_refunded": "ប្រាក់បង់មុនដែលបានសងវិញ"
+    "report_refunded": "ប្រាក់បង់មុនដែលបានសងវិញ",
+    "same_person_use": "បាទ/ចាស ប្រើ {name}",
+    "same_person_open": "បាទ/ចាស បើក {name}",
+    "different_person": "ទេ បន្ថែមមនុស្សថ្មី"
 }

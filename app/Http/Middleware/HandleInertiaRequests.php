@@ -17,6 +17,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'locale' => fn () => app()->getLocale(),
             'flash' => fn () => $request->session()->get('success'),
+            'same_renters' => fn () => $request->session()->get('same_renters'),
             'user' => fn () => $request->user() ? [
                 'name' => $request->user()->name,
                 'phone' => Phone::display($request->user()->phone),

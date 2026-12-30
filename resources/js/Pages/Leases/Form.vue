@@ -12,6 +12,7 @@ const form = useForm({
     renter: props.renters.length ? '' : 'new',
     new_name: '',
     new_phone: '',
+    different_person: false,
     starts_on: start.starts_on,
     ends_on: start.ends_on ?? '',
     rent: start.rent,

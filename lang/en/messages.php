@@ -24,6 +24,7 @@ return [
     'last_owner' => 'The business needs at least one active owner.',
     'amount_invalid' => 'Enter an amount such as 50 or 50.50 for dollars, or a whole number for riel.',
     'choose_renter' => 'Choose a renter.',
+    'same_person' => 'This phone number is already in your list. Is it the same person?',
     'renter_name_needed' => 'Enter the name of the new renter.',
     'already_occupant' => 'This person already lives in this room.',
     'main_renter_stays' => 'The main renter leaves when the lease ends.',

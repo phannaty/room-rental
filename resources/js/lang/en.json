@@ -586,5 +586,8 @@
     "todo_more_advances": "And {count} more advances to give back",
     "report_early": "This includes {amount} paid in advance.",
     "report_advance": "Invoices paid from advances: {amount}. This is not new money.",
-    "report_refunded": "Advances given back"
+    "report_refunded": "Advances given back",
+    "same_person_use": "Yes, use {name}",
+    "same_person_open": "Yes, open {name}",
+    "different_person": "No, add a new person"
 }

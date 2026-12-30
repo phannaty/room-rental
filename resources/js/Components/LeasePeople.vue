@@ -7,7 +7,7 @@ import Fold from './Fold.vue';
 import RenterPicker from './RenterPicker.vue';
 
 const props = defineProps({ lease: Object, occupants: Array, renters: Array, today: String, canManage: Boolean });
-const add = useForm({ renter: '', new_name: '', new_phone: '', moved_in: props.today > props.lease.starts_on ? props.today : props.lease.starts_on });
+const add = useForm({ renter: '', new_name: '', new_phone: '', different_person: false, moved_in: props.today > props.lease.starts_on ? props.today : props.lease.starts_on });
 const submit = () => add.post(`/leases/${props.lease.id}/occupants`, { preserveScroll: true, onSuccess: () => add.reset() });
 const report = (person) => router.post(`/occupants/${person.id}/report`, { reported_on: props.today }, { preserveScroll: true });
 const leave = (person) => router.post(`/occupants/${person.id}/leave`, { moved_out: props.today }, { preserveScroll: true });

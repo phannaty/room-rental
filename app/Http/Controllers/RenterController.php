@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\IdType;
+use App\Http\Controllers\Concerns\PicksRenter;
 use App\Models\Document;
 use App\Models\LeaseOccupant;
 use App\Models\Renter;
@@ -18,6 +19,8 @@ use Inertia\Response;
 
 class RenterController extends Controller
 {
+    use PicksRenter;
+
     public function index(Request $request): Response
     {
         $search = trim($request->string('q')->value());
@@ -53,7 +56,9 @@ class RenterController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $renter = Renter::create($this->validated($request));
+        $data = $this->validated($request);
+        $this->askSamePerson($data['phone'] ?? null, $request->boolean('different_person'));
+        $renter = Renter::create($data);
 
         return redirect()->route('renters.show', $renter)->with('success', __('messages.saved'));
     }

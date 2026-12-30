@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Enums\LeaseStatus;
+use App\Models\LeaseOccupant;
 use App\Models\Renter;
 use App\Support\Phone;
 use Illuminate\Http\Request;
@@ -20,6 +22,7 @@ trait PicksRenter
             'renter' => ['required', 'string'],
             'new_name' => ['nullable', 'required_if:renter,new', 'string', 'max:100'],
             'new_phone' => ['nullable', 'string', 'starts_with:+'],
+            'different_person' => ['boolean'],
         ];
     }
 
@@ -36,11 +39,36 @@ trait PicksRenter
     protected function pickRenter(array $data): Renter
     {
         if ($data['renter'] === 'new') {
+            $this->askSamePerson($data['new_phone'] ?? null, $data['different_person'] ?? false);
+
             return Renter::create(['name' => $data['new_name'], 'phone' => $data['new_phone'] ?? null]);
         }
 
         return Renter::where('ulid', $data['renter'])->first()
             ?? throw ValidationException::withMessages(['renter' => __('messages.choose_renter')]);
+    }
+
+    /** Ask before adding a second person with the same phone. Families share a phone, so it is never refused. */
+    protected function askSamePerson(?string $phone, bool $different): void
+    {
+        if ($phone === null || $different) {
+            return;
+        }
+
+        $same = Renter::where('phone', $phone)->latest('id')->limit(5)
+            ->with(['occupancies' => fn ($stay) => $stay->whereNull('moved_out')
+                ->whereHas('lease', fn ($lease) => $lease->where('status', LeaseStatus::Active))
+                ->with('lease.room.building')])->get();
+
+        if ($same->isNotEmpty()) {
+            session()->flash('same_renters', $same->map(fn (Renter $renter) => [
+                'id' => $renter->ulid,
+                'name' => $renter->name,
+                'rooms' => $renter->occupancies->map(fn (LeaseOccupant $stay) => $stay->lease->room->title())->unique()->values()->all(),
+            ])->all());
+
+            throw ValidationException::withMessages(['different_person' => __('messages.same_person')]);
+        }
     }
 
     protected function renterOptions(): array
