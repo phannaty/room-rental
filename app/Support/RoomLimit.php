@@ -22,7 +22,7 @@ class RoomLimit
     public static function reserve(int $adding, string $field): void
     {
         $account = Account::whereKey(app(CurrentAccount::class)->id())->lockForUpdate()->firstOrFail();
-        $limit = $account->plan->room_limit;
+        $limit = $account->roomLimit();
 
         if ($limit !== null && self::used() + $adding > $limit) {
             throw ValidationException::withMessages([

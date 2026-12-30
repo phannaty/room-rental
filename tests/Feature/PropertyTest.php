@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Account;
 use App\Models\AuditLog;
 use App\Models\Building;
+use App\Models\Plan;
 use App\Models\Room;
 use Inertia\Testing\AssertableInertia as Page;
 use Tests\TestCase;
@@ -87,6 +89,7 @@ class PropertyTest extends TestCase
     public function test_the_plan_limit_covers_all_buildings(): void
     {
         [$account, $owner] = $this->business();
+        $this->afterFreeMonths($account);
         $first = $this->building($account, 'A');
         $second = $this->building($account, 'B');
 
@@ -100,6 +103,7 @@ class PropertyTest extends TestCase
     public function test_the_plan_is_mentioned_only_when_it_is_full(): void
     {
         [$account, $owner] = $this->business();
+        $this->afterFreeMonths($account);
         $building = $this->building($account);
         $caretaker = $this->member($account, Role::Caretaker);
         $this->within($account, fn () => $building->caretakers()->attach($caretaker->id, ['account_id' => $account->id]));
@@ -118,6 +122,7 @@ class PropertyTest extends TestCase
     public function test_retired_rooms_free_a_place_but_cannot_come_back_past_the_limit(): void
     {
         [$account, $owner] = $this->business();
+        $this->afterFreeMonths($account);
         $building = $this->building($account);
         $retired = $this->room($building, '1', 'retired');
         $form = ['number' => '1', 'floor' => 1, 'rent' => '50', 'currency' => 'USD', 'status' => 'active'];
@@ -184,5 +189,43 @@ class PropertyTest extends TestCase
         $this->get("/rooms/{$room->ulid}/edit")->assertForbidden();
         $this->post("/buildings/{$mine->ulid}/rooms", $this->roomForm())->assertForbidden();
         $this->assertSame(1, $this->within($account, fn () => Room::count()));
+    }
+
+    public function test_a_new_business_has_no_room_limit_for_three_months(): void
+    {
+        $this->travelTo('2027-01-10 18:00'); // 11 January in Phnom Penh
+        [$account, $owner] = $this->business();
+        $building = $this->building($account);
+        $home = fn () => $this->get('/')->assertOk();
+        $this->actingAs($owner)->post("/buildings/{$building->ulid}/rooms", $this->roomForm(['to' => '130']))->assertRedirect()->assertSessionHasNoErrors();
+        $home()->assertInertia(fn (Page $page) => $page->where('free_months', ['until' => '2027-04-11', 'limit' => 10])->where('full_plan', null));
+
+        $this->travelTo('2027-04-11 16:59'); // still 11 April in Phnom Penh
+        $this->post("/buildings/{$building->ulid}/rooms", $this->roomForm(['from' => '131', 'to' => '131']))->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->travelTo('2027-04-11 17:00'); // 12 April in Phnom Penh
+        $home()->assertInertia(fn (Page $page) => $page->where('free_months', null)->where('full_plan', 10)->where('buildings.0.active', 31));
+        $this->post("/buildings/{$building->ulid}/rooms", $this->roomForm(['from' => '132', 'to' => '132']))->assertSessionHasErrors();
+        $this->get("/buildings/{$building->ulid}")->assertOk();
+    }
+
+    public function test_a_bigger_plan_is_not_called_free(): void
+    {
+        [$account, $owner] = $this->business();
+        $account->plan()->associate(Plan::where('code', 'standard')->sole())->saveQuietly();
+
+        $this->actingAs($owner)->get('/')->assertInertia(fn (Page $page) => $page->where('free_months', null));
+    }
+
+    public function test_a_caretaker_does_not_see_the_free_months(): void
+    {
+        [$account] = $this->business();
+
+        $this->actingAs($this->member($account, Role::Caretaker))->get('/')->assertInertia(fn (Page $page) => $page->where('free_months', null));
+    }
+
+    private function afterFreeMonths(Account $account): void
+    {
+        $account->forceFill(['free_until' => null])->saveQuietly();
     }
 }

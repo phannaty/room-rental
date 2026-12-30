@@ -4,7 +4,7 @@ import Choices from '../../Components/Choices.vue';
 import Field from '../../Components/Field.vue';
 import Fold from '../../Components/Fold.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
-import { dateTime } from '../../lib/format';
+import { dateTime, day } from '../../lib/format';
 import { locale, t } from '../../lib/i18n';
 
 const props = defineProps({ landlord: Object, plans: Array, logs: Array });
@@ -34,6 +34,7 @@ const limit = (option) => (option.room_limit === null ? t('no_limit') : t('up_to
                     <div><dt class="text-sm text-soft">{{ t('buildings') }}</dt><dd class="font-semibold">{{ landlord.buildings }}</dd></div>
                     <div><dt class="text-sm text-soft">{{ t('nav_rooms') }}</dt><dd class="font-semibold">{{ landlord.rooms }}</dd></div>
                     <div><dt class="text-sm text-soft">{{ t('active_staff') }}</dt><dd class="font-semibold">{{ landlord.staff }}</dd></div>
+                    <div v-if="landlord.free_until"><dt class="text-sm text-soft">{{ t('free_until') }}</dt><dd class="font-semibold">{{ day(landlord.free_until, locale()) }}</dd></div>
                     <div><dt class="text-sm text-soft">{{ t('joined') }}</dt><dd class="font-semibold">{{ dateTime(landlord.joined, locale()) }}</dd></div>
                     <div v-if="landlord.last_active"><dt class="text-sm text-soft">{{ t('last_change') }}</dt><dd class="font-semibold">{{ dateTime(landlord.last_active, locale()) }}</dd></div>
                 </dl>

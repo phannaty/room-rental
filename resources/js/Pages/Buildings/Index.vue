@@ -8,7 +8,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import { day, money } from '../../lib/format';
 import { locale, t } from '../../lib/i18n';
 
-const props = defineProps({ buildings: Array, full_plan: Number, owed: Object, dashboard: Object, remind_telegram: Boolean });
+const props = defineProps({ buildings: Array, full_plan: Number, free_months: Object, owed: Object, dashboard: Object, remind_telegram: Boolean });
 const account = usePage().props.account;
 const canManage = account.can_manage_property;
 
@@ -86,6 +86,7 @@ const moreDeposits = computed(() => props.dashboard.deposits.count - props.dashb
         </section>
 
         <p v-if="full_plan !== null" class="mb-4 rounded-lg bg-repair-wash px-4 py-3 font-semibold text-repair">{{ t('plan_full', { limit: full_plan }) }}</p>
+        <p v-if="free_months" class="mb-4 text-sm">{{ t('free_months', { date: day(free_months.until, locale()), limit: free_months.limit }) }}</p>
         <TelegramReminder v-if="remind_telegram" />
 
         <div v-if="rooms.total" class="mb-4 grid gap-3" :class="dashboard && 'sm:grid-cols-2'">

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Http\Middleware\ResolveAccount;
+use App\Models\Account;
 use App\Models\Document;
 use App\Models\Plan;
 use App\Models\User;
@@ -58,7 +59,7 @@ class AdminTest extends TestCase
             ->where('landlords.1.name', 'Sokha Rooms')->where('landlords.1.rooms', 1)->where('landlords.1.owners.0.name', $owner->name));
         $this->get('/admin?q=sokha')->assertInertia(fn (Page $page) => $page->has('landlords', 1));
         $this->get('/admin?q='.substr($owner->phone, 4))->assertInertia(fn (Page $page) => $page->has('landlords', 1)->where('landlords.0.name', 'Sokha Rooms'));
-        $this->get("/admin/landlords/{$first->ulid}")->assertInertia(fn (Page $page) => $page->where('landlord.buildings', 1)->where('landlord.rooms', 1)->has('plans', 2));
+        $this->get("/admin/landlords/{$first->ulid}")->assertInertia(fn (Page $page) => $page->where('landlord.buildings', 1)->where('landlord.rooms', 1)->where('landlord.room_limit', null)->where('landlord.free_until', Account::freeMonthsEnd())->has('plans', 2));
     }
 
     public function test_an_admin_must_open_a_business_before_seeing_inside_it(): void

@@ -2,6 +2,8 @@
 import { Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import { day } from '../../lib/format';
+import { locale, t } from '../../lib/i18n';
 
 const props = defineProps({ totals: Object, landlords: Array, q: String, newer: String, older: String });
 const search = ref(props.q);
@@ -26,7 +28,7 @@ const search = ref(props.q);
                     </span>
                     <span class="text-sm sm:text-right">
                         <strong v-if="landlord.suspended" class="block text-danger">{{ t('suspended') }}</strong>
-                        <span class="block">{{ landlord.plan }}</span>
+                        <span class="block">{{ landlord.plan }}<template v-if="landlord.free_until"> · {{ t('free_until') }} {{ day(landlord.free_until, locale()) }}</template></span>
                         <span class="block text-soft">{{ landlord.room_limit === null ? t('plan_usage_unlimited', { used: landlord.rooms }) : t('plan_usage', { used: landlord.rooms, limit: landlord.room_limit }) }}</span>
                     </span>
                 </Link>

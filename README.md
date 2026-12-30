@@ -77,7 +77,7 @@ GitHub also runs the tests on SQLite and PostgreSQL after every push, and checks
 - One login can belong to several businesses
 - Owner, manager and caretaker roles; caretakers see only their buildings
 - Buildings, and rooms added in one step (101 to 110)
-- Room limit for each plan (free: 10 rooms). Each person can own one free business; after an admin moves it to a bigger plan, they can open another
+- Every business has no room limit for its first 3 months. After that, the plan decides (free: 10 rooms): rooms they have stay, but they cannot add more. Each person can own one free business; after an admin moves it to a bigger plan, they can open another
 - Activity log of who changed what
 
 ## What works (step 2)

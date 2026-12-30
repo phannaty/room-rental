@@ -40,7 +40,8 @@ class BuildingController extends Controller
             ])
             ->orderBy('name')->get();
 
-        $limit = $current->account()->plan->room_limit;
+        $account = $current->account();
+        $limit = $account->roomLimit();
 
         return Inertia::render('Buildings/Index', [
             'buildings' => $buildings->map(fn (Building $building) => [
@@ -53,6 +54,9 @@ class BuildingController extends Controller
             ]),
             // Only when it is full. How much of the plan is used is for the admin pages.
             'full_plan' => $current->membership()->canManageProperty() && $limit !== null && RoomLimit::used() >= $limit ? $limit : null,
+            // Said from the first day, so the end of the free months is no surprise. A bigger plan is not free afterwards.
+            'free_months' => $current->membership()->canManageProperty() && $account->freeUntil() && $account->plan->code === 'free'
+                ? ['until' => $account->freeUntil(), 'limit' => $account->plan->room_limit] : null,
             'dashboard' => $current->membership()->canManageProperty() ? $dashboard->toArray($buildings) : null,
             // For everyone, caretakers too: each person has their own password.
             'remind_telegram' => $telegram->canConnect($request->user()) && $request->user()->telegram_chat_id === null,

@@ -160,7 +160,8 @@ class LandlordController extends Controller
             'id' => $account->ulid,
             'name' => $account->name,
             'plan' => $account->plan->name,
-            'room_limit' => $account->plan->room_limit,
+            'room_limit' => $account->roomLimit(),
+            'free_until' => $account->freeUntil(),
             'rooms' => $rooms,
             'suspended' => $account->status !== 'active',
             'owners' => $account->memberships
