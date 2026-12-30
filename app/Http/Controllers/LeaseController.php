@@ -8,6 +8,7 @@ use App\Enums\MeterType;
 use App\Enums\RoomStatus;
 use App\Http\Controllers\Concerns\PicksRenter;
 use App\Http\Controllers\Concerns\ReadsMoney;
+use App\Models\AdvanceEntry;
 use App\Models\DepositEntry;
 use App\Models\Document;
 use App\Models\Invoice;
@@ -128,6 +129,14 @@ class LeaseController extends Controller
                 'void_reason' => $entry->voided_at ? $entry->void_reason : null,
             ]) : [],
             'balance' => $canManage ? (object) $lease->depositBalance() : (object) [],
+            'advances' => $canManage ? $lease->advances()->with('creator')->latest('happened_on')->latest('id')->get()->map(fn (AdvanceEntry $entry) => [
+                'id' => $entry->ulid,
+                ...$entry->only(['type', 'method', 'amount', 'currency', 'happened_on', 'reference', 'note']),
+                'by' => $entry->creator?->name,
+                'void_reason' => $entry->voided_at ? $entry->void_reason : null,
+            ]) : [],
+            'advance_balance' => $canManage ? (object) $lease->advanceBalance() : (object) [],
+            'has_rate' => $current->account()->exchange_rate !== null,
             'documents' => $canManage ? $lease->documents()->latest('id')->get()->map(fn (Document $d) => DocumentController::toArray($d)) : [],
             'renters' => $canManage && $lease->status !== LeaseStatus::Ended ? $this->renterOptions() : [],
         ]);
@@ -252,7 +261,7 @@ class LeaseController extends Controller
                 $this->refuse('lease_not_draft');
             }
 
-            if ($lease->deposits()->exists() || $lease->documents()->exists()) {
+            if ($lease->deposits()->exists() || $lease->advances()->exists() || $lease->documents()->exists()) {
                 $this->close($lease, Today::date());
 
                 return;

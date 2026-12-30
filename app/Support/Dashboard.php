@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Enums\AdvanceType;
 use App\Enums\Currency;
-use App\Enums\DepositType;
 use App\Enums\LeaseStatus;
+use App\Enums\PaymentMethod;
+use App\Models\AdvanceEntry;
 use App\Models\Building;
 use App\Models\DepositEntry;
 use App\Models\Lease;
@@ -33,7 +35,8 @@ class Dashboard
             'received' => $this->received($today),
             'to_bill' => $this->toBill($today),
             'ending' => $this->ending($active, $today),
-            'deposits' => $this->depositsHeld(),
+            'deposits' => $this->held(DepositEntry::class),
+            'advances' => $this->held(AdvanceEntry::class),
             'payments' => $this->latestPayments(),
             'setup' => $this->setup($buildings),
         ];
@@ -47,15 +50,19 @@ class Dashboard
         return ['usd' => $sum(Currency::USD), 'khr' => $sum(Currency::KHR)];
     }
 
-    /** Money received in each of the last months, oldest first. Each payment uses the rate of its own invoice. */
+    /** New money in each of the last months, oldest first, each at its own rate. Money from a deposit or an advance was not received again. */
     private function received(string $today): array
     {
         $first = CarbonImmutable::parse($today)->startOfMonth()->subMonths(self::MONTHS - 1);
         $rows = Payment::valid()->where('payments.paid_on', '>=', $first->toDateString())
+            ->whereNotIn('payments.method', [PaymentMethod::Deposit, PaymentMethod::Advance])
             ->join('invoices', 'invoices.id', '=', 'payments.invoice_id')
             ->groupBy('payments.paid_on', 'invoices.exchange_rate')
             ->selectRaw('payments.paid_on, invoices.exchange_rate, sum(payments.value) as total, count(*) as payments')
             ->toBase()->get()
+            ->concat(AdvanceEntry::valid()->where('type', AdvanceType::Received)->where('happened_on', '>=', $first->toDateString())
+                ->groupBy('happened_on', 'exchange_rate')
+                ->selectRaw('happened_on as paid_on, exchange_rate, sum(value) as total, count(*) as payments')->toBase()->get())
             ->groupBy(fn (object $row) => substr($row->paid_on, 0, 7));
 
         return collect(range(0, self::MONTHS - 1))->map(function (int $i) use ($first, $rows) {
@@ -107,15 +114,14 @@ class Dashboard
         ];
     }
 
-    /** Ended leases whose deposit is not refunded or deducted yet, the oldest first. */
-    private function depositsHeld(): array
+    /** Ended leases with money that is not given back or used yet, the oldest first. For deposits and for advances. */
+    private function held(string $model): array
     {
-        // The same sum as Lease::depositBalance(), for all leases at once.
+        // The same sum as Lease::depositBalance() and advanceBalance(), for all leases at once.
         $sum = 'sum(case when type = ? then amount else -amount end)';
-        $received = DepositType::Received->value;
-        $held = DepositEntry::valid()->whereHas('lease', fn ($lease) => $lease->where('status', LeaseStatus::Ended))
+        $held = $model::valid()->whereHas('lease', fn ($lease) => $lease->where('status', LeaseStatus::Ended))
             ->groupBy('lease_id', 'currency')->orderByDesc('currency')
-            ->selectRaw("lease_id, currency, {$sum} as held", [$received])->havingRaw("{$sum} > 0", [$received])
+            ->selectRaw("lease_id, currency, {$sum} as held", ['received'])->havingRaw("{$sum} > 0", ['received'])
             ->toBase()->get()->groupBy('lease_id');
 
         return [
@@ -134,7 +140,20 @@ class Dashboard
 
     private function latestPayments(): array
     {
-        return Payment::valid()->with('invoice')->latest('paid_on')->latest('id')->limit(self::ROWS)->get()
+        $advances = AdvanceEntry::valid()->where('type', AdvanceType::Received)->with(['lease.room.building', 'lease.mainRenter'])
+            ->latest('happened_on')->latest('id')->limit(self::ROWS)->get()
+            ->map(fn (AdvanceEntry $entry) => [
+                'id' => $entry->ulid,
+                'lease' => $entry->lease->ulid,
+                'renter' => $entry->lease->mainRenter->name,
+                'room' => $entry->lease->room->title(),
+                'amount' => $entry->amount,
+                'currency' => $entry->currency,
+                'method' => $entry->method,
+                'paid_on' => $entry->happened_on,
+            ]);
+
+        return Payment::valid()->where('method', '!=', PaymentMethod::Advance)->with('invoice')->latest('paid_on')->latest('id')->limit(self::ROWS)->get()
             ->map(fn (Payment $payment) => [
                 'id' => $payment->ulid,
                 'invoice' => $payment->invoice->ulid,
@@ -144,7 +163,7 @@ class Dashboard
                 'currency' => $payment->currency,
                 'method' => $payment->method,
                 'paid_on' => $payment->paid_on,
-            ])->all();
+            ])->toBase()->concat($advances)->sortByDesc('paid_on')->take(self::ROWS)->values()->all();
     }
 
     /** The first steps of a new business. Null when it is ready to make invoices. */

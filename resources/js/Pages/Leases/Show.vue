@@ -4,6 +4,7 @@ import Documents from '../../Components/Documents.vue';
 import Field from '../../Components/Field.vue';
 import Fold from '../../Components/Fold.vue';
 import InvoiceList from '../../Components/InvoiceList.vue';
+import LeaseAdvances from '../../Components/LeaseAdvances.vue';
 import LeaseCharges from '../../Components/LeaseCharges.vue';
 import LeaseDeposits from '../../Components/LeaseDeposits.vue';
 import LeaseMeters from '../../Components/LeaseMeters.vue';
@@ -18,6 +19,7 @@ const props = defineProps({
     today: String, lease: Object, occupants: Array, rents: Array, charges: Array,
     deposits: Array, balance: Object, documents: Array, renters: Array,
     meters: Array, readings: Array, invoices: Array,
+    advances: Array, advance_balance: Object, has_rate: Boolean,
 });
 const page = usePage();
 const canManage = page.props.account.can_manage_property;
@@ -68,6 +70,7 @@ const cancel = () => window.confirm(t('cancel_draft_confirm')) && router.delete(
 
             <LeasePeople :lease="lease" :occupants="occupants" :renters="renters" :today="today" :can-manage="canManage" />
             <LeaseDeposits v-if="canManage" :lease="lease" :deposits="deposits" :balance="balance" :today="today" />
+            <LeaseAdvances v-if="canManage" :lease="lease" :advances="advances" :balance="advance_balance" :has-rate="has_rate" :today="today" />
             <LeaseMeters v-if="lease.status !== 'draft'" :lease="lease" :readings="readings" :today="today" :can-manage="canManage" />
             <LeaseRents :lease="lease" :rents="rents" :can-manage="canManage" />
             <LeaseCharges :lease="lease" :charges="charges" :can-manage="canManage" />

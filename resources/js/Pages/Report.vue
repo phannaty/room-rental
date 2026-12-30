@@ -13,9 +13,19 @@ const file = computed(() => `/report/download?month=${props.month}${props.buildi
 const billed = computed(() => props.summary.billed.parts.map((part) => ({ label: part.type === 'charge' ? t('other_charges') : t(`line_${part.type}`), text: both(part) })));
 const spent = computed(() => props.summary.expenses.parts.map((part) => ({ label: t(`expense_${part.type}`), text: both(part) })));
 const received = computed(() => ['cash', 'khqr'].map((method) => ({ label: t(`method_${method}`), text: both(props.summary.received[method]) })));
+const notes = computed(() =>
+    [
+        ['report_early', props.summary.received.early],
+        ['report_deposit', props.summary.deposit],
+        ['report_advance', props.summary.advance],
+    ]
+        .filter(([, sum]) => sum.usd || sum.khr)
+        .map(([key, sum]) => t(key, { amount: both(sum) })),
+);
 const result = computed(() => [
     { label: t('report_received'), sign: '+', usd: props.summary.received.worth.usd },
     { label: t('report_kept'), sign: '+', usd: props.summary.kept.worth?.usd ?? 0 },
+    ...(props.summary.refunded.worth.khr ? [{ label: t('report_refunded'), sign: '−', usd: props.summary.refunded.worth.usd }] : []),
     { label: t('expenses'), sign: '−', usd: props.summary.expenses.worth.usd },
 ]);
 </script>
@@ -42,9 +52,9 @@ const result = computed(() => [
                         <dd class="text-right font-semibold tabular-nums">{{ row.text }}</dd>
                     </div>
                 </dl>
-                <p v-if="part.key === 'received' && (summary.deposit.usd || summary.deposit.khr)" class="mt-2 rounded-lg bg-wash px-3 py-2 text-sm">
-                    {{ t('report_deposit', { amount: both(summary.deposit) }) }}
-                </p>
+                <template v-if="part.key === 'received'">
+                    <p v-for="note in notes" :key="note" class="mt-2 rounded-lg bg-wash px-3 py-2 text-sm">{{ note }}</p>
+                </template>
             </section>
 
             <section class="panel">

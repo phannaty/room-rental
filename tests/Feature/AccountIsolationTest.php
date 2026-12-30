@@ -60,6 +60,7 @@ class AccountIsolationTest extends TestCase
             ]),
         ]);
         $payment = $this->within($other, fn () => $invoice->payments()->create(['method' => 'cash', 'amount' => 1, 'currency' => 'USD', 'value' => 1, 'paid_on' => '2027-02-01']));
+        $advance = $this->within($other, fn () => $lease->advances()->create(['type' => 'received', 'method' => 'cash', 'amount' => 1, 'currency' => 'USD', 'exchange_rate' => 4000, 'value' => 4000, 'happened_on' => '2027-01-01']));
         $expense = $this->within($other, fn () => Expense::create(['type' => 'tax', 'amount' => 1, 'currency' => 'USD', 'exchange_rate' => 4000, 'value' => 4000, 'paid_on' => '2027-01-01', 'receipt_path' => 'x.jpg']));
         config(['services.telegram' => ['token' => 'x', 'username' => 'x_bot', 'webhook_secret' => 'x']]);
         $this->actingAs($owner);
@@ -78,6 +79,7 @@ class AccountIsolationTest extends TestCase
             "/renters/{$renter->ulid}/documents", "/occupants/{$occupant->ulid}/report", "/occupants/{$occupant->ulid}/leave",
             "/rents/{$rent->ulid}/void", "/charges/{$charge->ulid}/stop", "/deposits/{$deposit->ulid}/void",
             "/leases/{$lease->ulid}/readings", "/readings/{$reading->ulid}/void", "/invoices/{$invoice->ulid}/void", "/invoices/{$invoice->ulid}/payments", "/payments/{$payment->ulid}/void", "/expenses/{$expense->ulid}/void",
+            "/leases/{$lease->ulid}/advances", "/advances/{$advance->ulid}/void",
             "/invoices/{$invoice->ulid}/telegram", "/renters/{$renter->ulid}/telegram",
             "/buildings/{$house->ulid}/invoices", "/buildings/{$house->ulid}/readings",
         ] as $url) {

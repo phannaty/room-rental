@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\AdvanceType;
 use App\Enums\Currency;
 use App\Enums\DepositType;
 use App\Enums\ExpenseType;
@@ -9,6 +10,7 @@ use App\Enums\LeaseStatus;
 use App\Enums\LineType;
 use App\Enums\PaymentMethod;
 use App\Enums\RoomStatus;
+use App\Models\AdvanceEntry;
 use App\Models\Building;
 use App\Models\DepositEntry;
 use App\Models\Expense;
@@ -92,6 +94,14 @@ class MonthlyReport
             ->whereBetween('paid_on', [$this->from, $this->end])->with('invoice')->orderBy('paid_on')->orderBy('id')->get());
     }
 
+    /** Money paid in advance and given back in this month. What was used is in payments(). */
+    public function advances(): Collection
+    {
+        return once(fn () => $this->inBuilding(AdvanceEntry::valid(), 'lease.room')->where('type', '!=', AdvanceType::Used)
+            ->whereBetween('happened_on', [$this->from, $this->end])->with(['lease.room.building', 'lease.mainRenter'])
+            ->orderBy('happened_on')->orderBy('id')->get());
+    }
+
     /** Paid in this month, the newest first. For one building, expenses of the whole business are left out. */
     public function expenses(bool $voided = false): Collection
     {
@@ -172,11 +182,15 @@ class MonthlyReport
     {
         $lines = $this->invoices()->flatMap->lines;
         $paid = $this->payments()->groupBy(fn (Payment $payment) => $payment->method->value);
-        $new = $this->payments()->where('method', '!=', PaymentMethod::Deposit);
+        $early = $this->advances()->where('type', AdvanceType::Received);
+        $refunded = $this->advances()->where('type', AdvanceType::Refunded);
+        // Only new money: an advance counts on the day it came in, not again when it pays an invoice.
+        $new = $this->payments()->whereIn('method', [PaymentMethod::Cash, PaymentMethod::Khqr])->toBase()->concat($early);
         $rooms = $this->rooms()->countBy('status');
-        $received = $this->worth($new, 'invoice.exchange_rate');
+        $received = $this->worth($new, fn (Payment|AdvanceEntry $row) => $row instanceof Payment ? $row->invoice->exchange_rate : $row->exchange_rate);
         $kept = $this->kept()->contains(fn (DepositEntry $entry) => $entry->rate === null) ? null : $this->worth($this->kept(), 'rate');
         $expenses = $this->expenseSummary();
+        $back = $this->worth($refunded, 'exchange_rate');
 
         return [
             'billed' => [
@@ -187,18 +201,21 @@ class MonthlyReport
             ],
             'received' => [
                 'count' => $new->count(),
-                'cash' => $this->split($paid->get(PaymentMethod::Cash->value, collect())),
-                'khqr' => $this->split($paid->get(PaymentMethod::Khqr->value, collect())),
+                'cash' => $this->split($new->where('method', PaymentMethod::Cash)),
+                'khqr' => $this->split($new->where('method', PaymentMethod::Khqr)),
                 ...$this->split($new),
                 'worth' => $received,
+                'early' => $this->split($early), // part of the amounts above
             ],
+            'advance' => $this->split($paid->get(PaymentMethod::Advance->value, collect())),
+            'refunded' => [...$this->split($refunded), 'worth' => $back],
             'deposit' => $this->split($paid->get(PaymentMethod::Deposit->value, collect())),
             'kept' => [...$this->split($this->kept()), 'worth' => $kept],
             'expenses' => $expenses,
             // Only money that moved. Empty when there is no exchange rate to add up both currencies.
             'profit' => $kept === null ? null : [
-                'usd' => $received['usd'] + $kept['usd'] - $expenses['worth']['usd'],
-                'khr' => $received['khr'] + $kept['khr'] - $expenses['worth']['khr'],
+                'usd' => $received['usd'] + $kept['usd'] - $back['usd'] - $expenses['worth']['usd'],
+                'khr' => $received['khr'] + $kept['khr'] - $back['khr'] - $expenses['worth']['khr'],
             ],
             'owed' => [
                 'count' => $this->owed()->count(),
@@ -219,7 +236,7 @@ class MonthlyReport
     }
 
     /** Everything in one currency. "value" is in 1/100 riel, and each row has its own rate. */
-    private function worth(Rows $rows, string $rate): array
+    private function worth(Rows $rows, string|callable $rate): array
     {
         return [
             'usd' => (int) $rows->groupBy($rate)->map(fn ($same, $rate) => Money::divide((int) $same->sum('value'), (int) $rate))->sum(),

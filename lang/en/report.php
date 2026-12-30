@@ -58,4 +58,11 @@ return [
     'kept' => 'Kept from deposits',
     'type' => 'Type',
     'note' => 'Note',
+    'advances' => 'Advances',
+    'advance_received' => 'Received',
+    'advance_refunded' => 'Refunded',
+    'method_advance' => 'From advances (not new money)',
+    'early' => 'Paid in advance (part of the total)',
+    'refunded_minus' => 'Minus advances given back',
+    'date' => 'Date',
 ];

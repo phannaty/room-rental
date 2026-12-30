@@ -73,6 +73,9 @@ class InvoiceMaker
             for ($made = 0; $this->problem($lease) === null; $made++) {
                 $this->make($lease);
             }
+            if ($made > 0) {
+                Advances::pay($lease);
+            }
 
             return $made;
         });

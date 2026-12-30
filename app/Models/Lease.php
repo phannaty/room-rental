@@ -62,6 +62,11 @@ class Lease extends Model
         return $this->hasMany(DepositEntry::class);
     }
 
+    public function advances(): HasMany
+    {
+        return $this->hasMany(AdvanceEntry::class);
+    }
+
     public function readings(): HasMany
     {
         return $this->hasMany(MeterReading::class);
@@ -126,9 +131,20 @@ class Lease extends Model
     /** Deposit money still held, for example ['USD' => 5000]. */
     public function depositBalance(): array
     {
-        return $this->deposits()->valid()->get()
-            ->groupBy(fn (DepositEntry $entry) => $entry->currency->value)
-            ->map(fn ($entries) => $entries->sum(fn (DepositEntry $entry) => $entry->type->sign() * $entry->amount))
+        return $this->balance($this->deposits());
+    }
+
+    /** Money paid in advance that is not used yet, for example ['USD' => 5000]. */
+    public function advanceBalance(): array
+    {
+        return $this->balance($this->advances());
+    }
+
+    private function balance(HasMany $entries): array
+    {
+        return $entries->valid()->get()
+            ->groupBy(fn (DepositEntry|AdvanceEntry $entry) => $entry->currency->value)
+            ->map(fn ($same) => $same->sum(fn (DepositEntry|AdvanceEntry $entry) => $entry->type->sign() * $entry->amount))
             ->all();
     }
 

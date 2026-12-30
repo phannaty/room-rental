@@ -36,6 +36,7 @@ class ReportFile
         $this->summary();
         $this->invoices();
         $this->payments();
+        $this->advances();
         $this->expenses();
         $this->owed();
         $this->vacant();
@@ -66,7 +67,9 @@ class ReportFile
         $money('method_khqr', $sum['received']['khqr']);
         $money('total', $sum['received']);
         $money('worth', $sum['received']['worth']);
+        $money('early', $sum['received']['early']);
         $money('method_deposit', $sum['deposit']);
+        $money('method_advance', $sum['advance']);
         $this->row([]);
 
         $this->heading(['expenses', 'usd', 'khr']);
@@ -81,6 +84,7 @@ class ReportFile
         if ($sum['profit']) {
             $money('received', $sum['received']['worth']);
             $money('kept', $sum['kept']['worth']);
+            $money('refunded_minus', $sum['refunded']['worth']);
             $money('expenses_minus', $sum['expenses']['worth']);
             $money('profit', $sum['profit']);
         } else {
@@ -130,6 +134,22 @@ class ReportFile
                 $this->text($payment->invoice->room_title), $this->text($this->say('method_'.$payment->method->value)), $this->text($payment->reference),
                 $payment->currency === Currency::USD ? $this->usd($payment->amount) : new EmptyCell(null),
                 $payment->currency === Currency::KHR ? $this->khr($payment->amount) : new EmptyCell(null),
+            ]);
+        }
+    }
+
+    private function advances(): void
+    {
+        $this->sheet('advances', [13, 18, 24, 26, 22, 24, 14, 16]);
+        $this->heading(['date', 'type', 'renter', 'room', 'method', 'reference', 'usd', 'khr']);
+
+        foreach ($this->report->advances() as $entry) {
+            $this->row([
+                $this->date($entry->happened_on), $this->text($this->say('advance_'.$entry->type->value)),
+                $this->text($entry->lease->mainRenter->name), $this->text($entry->lease->room->title()),
+                $this->text($entry->method ? $this->say('method_'.$entry->method->value) : null), $this->text($entry->reference),
+                $entry->currency === Currency::USD ? $this->usd($entry->amount) : new EmptyCell(null),
+                $entry->currency === Currency::KHR ? $this->khr($entry->amount) : new EmptyCell(null),
             ]);
         }
     }

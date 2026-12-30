@@ -89,6 +89,7 @@ GitHub also runs the tests on SQLite and PostgreSQL after every push, and checks
 - Rent history. The rent of a locked special lease cannot go up, for anyone
 - Monthly charges per room, person or vehicle
 - Deposits: received, deducted, refunded. Wrong entries are voided with a reason, never deleted
+- Money paid in advance stays on the lease and pays the next invoices by itself, the oldest first. What is left is refunded when the lease ends
 - Expenses for a building or the whole business, in dollars or riel, with a private receipt photo. Wrong ones are voided with a reason
 - Monthly report: billed, received, expenses, profit, still owed and empty rooms, for all buildings or one, with an Excel file. The server needs the PHP extension `zip`
 - The home page lists ended leases whose deposit is still held

@@ -571,5 +571,20 @@
     "report_kept": "Kept from deposits",
     "action_expense.created": "recorded an expense for",
     "action_expense.voided": "voided an expense of",
-    "action_expense.opened": "opened a receipt of"
+    "action_expense.opened": "opened a receipt of",
+    "advance": "Paid in advance",
+    "advance_help": "For the next invoices. The app uses it when an invoice is made.",
+    "advance_left": "Money left",
+    "add_advance": "Record advance money",
+    "advance_received": "Received",
+    "advance_used": "Used for an invoice",
+    "advance_refunded": "Refunded",
+    "method_advance": "From money paid in advance",
+    "action_advance_entry.created": "recorded advance money for",
+    "action_advance_entry.voided": "voided advance money of",
+    "todo_advance": "{renter} ({room}): left {date}, you still hold {amount} paid in advance",
+    "todo_more_advances": "And {count} more advances to give back",
+    "report_early": "This includes {amount} paid in advance.",
+    "report_advance": "Invoices paid from advances: {amount}. This is not new money.",
+    "report_refunded": "Advances given back"
 }

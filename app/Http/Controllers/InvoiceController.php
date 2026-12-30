@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Currency;
+use App\Enums\PaymentMethod;
 use App\Models\AuditLog;
 use App\Models\Building;
 use App\Models\Invoice;
@@ -104,13 +105,19 @@ class InvoiceController extends Controller
             $invoice->lease->locked();
             $invoice->refresh();
 
-            if ($invoice->payments()->valid()->exists()) {
+            $payments = $invoice->payments()->valid()->with('advanceEntry')->get();
+            if ($payments->contains(fn (Payment $payment) => $payment->method !== PaymentMethod::Advance)) {
                 throw ValidationException::withMessages(['reason' => __('messages.invoice_has_payments')]);
             }
             if ($invoice->voided_at !== null || ! $this->isLatest($invoice)) {
                 throw ValidationException::withMessages(['reason' => __('messages.invoice_void_latest')]);
             }
 
+            // Money paid in advance goes back, ready for the corrected invoice.
+            foreach ($payments as $payment) {
+                $payment->void($data['reason']);
+                $payment->advanceEntry->void($data['reason']);
+            }
             $invoice->void($data['reason']);
         });
 

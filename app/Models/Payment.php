@@ -10,6 +10,7 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\Voidable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** Money received for one invoice. Recording it means that a person has seen the money. */
 class Payment extends Model
@@ -31,6 +32,12 @@ class Payment extends Model
     public function depositEntry(): BelongsTo
     {
         return $this->belongsTo(DepositEntry::class);
+    }
+
+    /** Set when this payment came from money paid in advance. */
+    public function advanceEntry(): HasOne
+    {
+        return $this->hasOne(AdvanceEntry::class);
     }
 
     public function creator(): BelongsTo

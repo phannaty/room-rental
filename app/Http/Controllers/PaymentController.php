@@ -8,6 +8,7 @@ use App\Enums\PaymentMethod;
 use App\Http\Controllers\Concerns\ReadsMoney;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Support\Advances;
 use App\Support\Debts;
 use App\Support\Money;
 use App\Support\Today;
@@ -38,7 +39,7 @@ class PaymentController extends Controller
     {
         $currency = $this->currency($request);
         $data = $request->validate([
-            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'method' => ['required', Rule::enum(PaymentMethod::class)->except([PaymentMethod::Advance])],
             'currency' => ['required', Rule::enum(Currency::class)],
             'amount' => $this->moneyRules($request, 'amount', $currency),
             'paid_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.Today::date()],
@@ -70,9 +71,9 @@ class PaymentController extends Controller
                 throw ValidationException::withMessages(['amount' => __('messages.pays_too_much')]);
             }
 
-            $used = $reference ? Payment::valid()->where('reference', $reference)->with('invoice')->first() : null;
+            $used = Advances::referenceUsedOn($reference);
             if ($used && ! ($data['same_transfer'] ?? false)) {
-                throw ValidationException::withMessages(['same_transfer' => __('messages.reference_used', ['code' => $used->invoice->code()])]);
+                throw ValidationException::withMessages(['same_transfer' => __('messages.reference_used', ['code' => $used])]);
             }
 
             $entry = null;
@@ -101,7 +102,7 @@ class PaymentController extends Controller
         return back()->with('success', __('messages.payment_saved'));
     }
 
-    /** Voiding a payment taken from the deposit also puts the money back in the deposit. */
+    /** Voiding a payment from the deposit or an advance also puts the money back there. */
     public function void(Request $request, Payment $payment): RedirectResponse
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
@@ -116,6 +117,7 @@ class PaymentController extends Controller
 
             $payment->void($data['reason']);
             $payment->depositEntry?->void($data['reason']);
+            $payment->advanceEntry?->void($data['reason']);
         });
 
         return back()->with('success', __('messages.voided'));

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\CodeController;
 use App\Http\Controllers\Admin\LandlordController;
+use App\Http\Controllers\AdvanceEntryController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuildingController;
@@ -107,6 +108,9 @@ Route::middleware('auth')->group(function () {
             Route::post('charges/{charge}/stop', [LeaseChargeController::class, 'stop'])->name('charges.stop');
             Route::post('leases/{lease}/deposits', [DepositEntryController::class, 'store'])->name('deposits.store');
             Route::post('deposits/{deposit}/void', [DepositEntryController::class, 'void'])->name('deposits.void');
+
+            Route::post('leases/{lease}/advances', [AdvanceEntryController::class, 'store'])->name('advances.store');
+            Route::post('advances/{advance}/void', [AdvanceEntryController::class, 'void'])->name('advances.void');
 
             Route::post('leases/{lease}/readings', [MeterReadingController::class, 'storeOne'])->name('readings.storeOne');
             Route::post('readings/{reading}/void', [MeterReadingController::class, 'void'])->name('readings.void');

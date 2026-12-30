@@ -77,6 +77,6 @@ const print = () => window.print();
         <div class="mt-4 max-w-lg space-y-4 print:hidden">
             <InvoicePayments :invoice="invoice" :payments="payments" :deposit="deposit" :today="today" />
             <InvoiceTelegram v-if="telegram.ready && !invoice.void_reason" :invoice="invoice" :telegram="telegram" />
-            <VoidForm v-if="invoice.can_void && !payments.some((payment) => !payment.void_reason)" :url="`/invoices/${invoice.id}/void`" /></div>
+            <VoidForm v-if="invoice.can_void && !payments.some((payment) => !payment.void_reason && payment.method !== 'advance')" :url="`/invoices/${invoice.id}/void`" /></div>
     </AppLayout>
 </template>
