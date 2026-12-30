@@ -33,7 +33,7 @@ class Dashboard
         return [
             'rent' => $this->monthlyRent($active, $today),
             'received' => $this->received($today),
-            'to_bill' => $this->toBill($today),
+            'to_bill' => $this->toBill(),
             'ending' => $this->ending($active, $today),
             'deposits' => $this->held(DepositEntry::class),
             'advances' => $this->held(AdvanceEntry::class),
@@ -79,15 +79,9 @@ class Dashboard
     }
 
     /** Buildings with months that are over and have no invoice yet. */
-    private function toBill(string $today): array
+    private function toBill(): array
     {
-        return Lease::unbilled()->with('room.building')
-            ->withMax(['invoices as billed_until' => fn ($invoice) => $invoice->valid()], 'period_to')->get()
-            ->filter(function (Lease $lease) use ($today) {
-                $period = $this->maker->nextPeriod($lease);
-
-                return $period !== null && ($lease->ended_on !== null || $period['to'] < $today);
-            })
+        return $this->maker->waiting()
             ->groupBy('room.building_id')
             ->map(fn (Collection $leases) => [
                 'id' => $leases->first()->room->building->ulid,

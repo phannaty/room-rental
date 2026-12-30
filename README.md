@@ -120,6 +120,7 @@ GitHub also runs the tests on SQLite and PostgreSQL after every push, and checks
 - Invoices show paid, partly paid, not paid or overdue. The home page and one list show what renters still owe
 - Send an invoice and the KHQR pictures to the renter on Telegram
 - Remind renters of unpaid invoices on Telegram: 1 day before the due date, then 3 and 10 days after. Off until the owner turns it on in Settings
+- Tell owners and managers at 8:00 on Telegram what to do: meters to read, rooms to bill, late invoices. Only on days that matter, and each person can turn it off on the Profile page
 
 ### Set up Telegram
 
@@ -127,7 +128,7 @@ GitHub also runs the tests on SQLite and PostgreSQL after every push, and checks
 2. In `.env`, fill in `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` (without @). Until then, Telegram is hidden in the app.
 3. On your own computer, run `php artisan telegram:poll` while a renter connects.
 4. On a live server, also set `TELEGRAM_WEBHOOK_SECRET` and an https `APP_URL`, then run `php artisan telegram:webhook` once. After this, `telegram:poll` no longer works for that bot, so use a second bot for testing.
-5. For reminders, add one cron line on the live server: `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1`. They go out at 9:00 in Phnom Penh. To send today's by hand, run `php artisan invoices:remind`; it never sends one twice.
+5. For reminders, add one cron line on the live server: `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1`. They go out at 9:00 in Phnom Penh. To send today's by hand, run `php artisan invoices:remind`; it never sends one twice. The same cron line sends the morning message to owners and managers at 8:00 (`php artisan landlords:morning`). It contains a link to `APP_URL`.
 
 Then open a renter, press "Make a link" and give the link to that renter only.
 

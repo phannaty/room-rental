@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsurePasswordChanged::class)->group(function () {
         Route::post('profile/telegram', [ProfileController::class, 'connectTelegram'])->name('profile.telegram')->middleware('throttle:10,1');
         Route::delete('profile/telegram', [ProfileController::class, 'disconnectTelegram'])->name('profile.telegram.disconnect');
+        Route::put('profile/morning', [ProfileController::class, 'morning'])->name('profile.morning');
     });
 
     // Choosing a business. These also work for someone with no business yet.

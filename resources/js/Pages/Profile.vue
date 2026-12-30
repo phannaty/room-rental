@@ -2,10 +2,11 @@
 import { useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Field from '../Components/Field.vue';
+import MorningMessage from '../Components/MorningMessage.vue';
 import MyTelegram from '../Components/MyTelegram.vue';
 import AppLayout from '../Layouts/AppLayout.vue';
 
-defineProps({ telegram: Object });
+defineProps({ telegram: Object, morning: Object });
 const user = computed(() => usePage().props.user);
 const details = useForm({ name: user.value.name });
 const password = useForm({ current_password: '', password: '', password_confirmation: '' });
@@ -28,5 +29,6 @@ const changePassword = () => password.put('/profile/password', { preserveScroll:
             <button class="btn-quiet" :disabled="password.processing">{{ t('change_password') }}</button>
         </form>
         <MyTelegram v-if="telegram && !user.must_change_password" :telegram="telegram" />
+        <MorningMessage v-if="morning && !user.must_change_password" :morning="morning" />
     </AppLayout>
 </template>

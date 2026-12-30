@@ -11,6 +11,7 @@ use App\Models\Building;
 use App\Models\Invoice;
 use App\Models\Lease;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,7 +22,37 @@ use Illuminate\Support\Facades\DB;
 class InvoiceMaker
 {
     /** Meters may be read up to this many days before the month ends. */
-    private const EARLY_READING_DAYS = 6;
+    public const EARLY_READING_DAYS = 6;
+
+    /** The billing month of a building that a date falls in: its first and last day. */
+    public static function month(Building $building, CarbonImmutable $date): array
+    {
+        // Billing days are 1 to 28, so every month has them.
+        $day = $building->billing_day;
+        $start = $date->day >= $day ? $date->setDay($day) : $date->subMonthNoOverflow()->setDay($day);
+
+        return [$start, $start->addMonthNoOverflow()->subDay()];
+    }
+
+    /** Leases with a month that is over and has no invoice yet. */
+    public function waiting(): Collection
+    {
+        $today = Today::date();
+
+        return Lease::unbilled()->with('room.building')
+            ->withMax(['invoices as billed_until' => fn ($invoice) => $invoice->valid()], 'period_to')->get()
+            ->filter(function (Lease $lease) use ($today) {
+                $period = $this->nextPeriod($lease);
+
+                return $period !== null && ($lease->ended_on !== null || $period['to'] < $today);
+            });
+    }
+
+    /** True when a meter has no reading yet for these days. */
+    public function needsReading(Lease $lease, string $from, string $to): bool
+    {
+        return $this->meterLines($lease, ['from' => $from, 'to' => $to]) === null;
+    }
 
     /** The next month to bill, or null when everything is billed. */
     public function nextPeriod(Lease $lease): ?array
@@ -33,10 +64,7 @@ class InvoiceMaker
         $last = $lease->billedUntil();
         $from = $last ? CarbonImmutable::parse($last)->addDay() : CarbonImmutable::parse($lease->bills_from);
 
-        // Billing days are 1 to 28, so every month has them.
-        $day = $lease->room->building->billing_day;
-        $monthStart = $from->day >= $day ? $from->setDay($day) : $from->subMonthNoOverflow()->setDay($day);
-        $monthEnd = $monthStart->addMonthNoOverflow()->subDay();
+        [$monthStart, $monthEnd] = self::month($lease->room->building, $from);
         $to = min($monthEnd->toDateString(), $lease->ended_on ?? '9999-12-31');
 
         if ($from->toDateString() > $to) {

@@ -10,7 +10,7 @@ const connect = () => form.post('/profile/telegram', { preserveScroll: true, onF
 const remove = () => confirm(t('my_telegram_remove_sure')) && router.delete('/profile/telegram', { preserveScroll: true });
 
 // They press Start in Telegram and come back here: show the new state.
-const refresh = () => !document.hidden && props.telegram.link && router.reload({ only: ['telegram'] });
+const refresh = () => !document.hidden && props.telegram.link && router.reload({ only: ['telegram', 'morning'] });
 onMounted(() => document.addEventListener('visibilitychange', refresh));
 onUnmounted(() => document.removeEventListener('visibilitychange', refresh));
 </script>

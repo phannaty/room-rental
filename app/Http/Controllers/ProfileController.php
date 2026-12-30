@@ -23,6 +23,10 @@ class ProfileController extends Controller
                 'connected' => $user->telegram_chat_id !== null,
                 'link' => $telegram->link($user),
             ] : null,
+            'morning' => $telegram->ready() && $user->managesBusiness() ? [
+                'on' => $user->morning_message,
+                'connected' => $user->telegram_chat_id !== null,
+            ] : null,
         ]);
     }
 
@@ -40,6 +44,14 @@ class ProfileController extends Controller
     {
         abort_if($request->user()->is_admin, 404);
         $request->user()->disconnectTelegram();
+
+        return back()->with('success', __('messages.saved'));
+    }
+
+    public function morning(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['on' => ['required', 'boolean']]);
+        $request->user()->update(['morning_message' => $data['on']]);
 
         return back()->with('success', __('messages.saved'));
     }

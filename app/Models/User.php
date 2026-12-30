@@ -18,14 +18,14 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'phone', 'password', 'language', 'must_change_password'];
+    protected $fillable = ['name', 'phone', 'password', 'language', 'must_change_password', 'morning_message'];
 
     protected $hidden = ['password', 'remember_token', 'telegram_chat_id', 'telegram_code'];
 
-    protected $attributes = ['is_admin' => false, 'telegram_chat_id' => null, 'telegram_code' => null, 'telegram_code_expires_at' => null];
+    protected $attributes = ['is_admin' => false, 'telegram_chat_id' => null, 'telegram_code' => null, 'telegram_code_expires_at' => null, 'morning_message' => true];
 
     // is_admin is not fillable: only the user:admin command sets it.
-    protected $casts = ['password' => 'hashed', 'is_admin' => 'boolean', 'telegram_code_expires_at' => 'datetime', 'must_change_password' => 'boolean'];
+    protected $casts = ['password' => 'hashed', 'is_admin' => 'boolean', 'telegram_code_expires_at' => 'datetime', 'must_change_password' => 'boolean', 'morning_message' => 'boolean'];
 
     public function memberships(): HasMany
     {
@@ -45,7 +45,13 @@ class User extends Authenticatable
         }
     }
 
-    /** Forgot-password codes go to this chat. For admins, their login codes. */
+    /** Works as owner or manager somewhere, so the morning message is for them. */
+    public function managesBusiness(): bool
+    {
+        return $this->openMemberships()->contains(fn (Membership $membership) => $membership->canManageProperty());
+    }
+
+    /** Forgot-password codes and the morning message go to this chat. For admins, their login codes. */
     public function connectTelegram(string $chat): void
     {
         $this->forceFill(['telegram_chat_id' => $chat, 'telegram_code' => null, 'telegram_code_expires_at' => null])->save();
