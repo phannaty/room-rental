@@ -102,6 +102,42 @@ class DashboardTest extends TestCase
             ->where('dashboard.ending.leases.1.ends_on', '2027-03-03')->where('dashboard.ending.leases.1.past', false));
     }
 
+    public function test_deposits_still_held_after_a_lease_ended_are_listed_oldest_first(): void
+    {
+        $lease = fn (string $number, string $ended) => tap($this->lease($this->account, number: $number, start: true), fn (Lease $lease) => DB::table('leases')
+            ->where('id', $lease->id)->update(['status' => 'ended', 'ended_on' => $ended]));
+        $new = $lease('101', '2027-01-20');
+        $old = $lease('102', '2027-01-10');
+        $running = $this->lease($this->account, number: '103', start: true);
+        $settled = $lease('104', '2027-01-05');
+        $entry = fn (Lease $lease, string $type, int $amount, string $currency = 'USD') => $this->within($this->account, fn () => $lease->deposits()
+            ->create(['type' => $type, 'amount' => $amount, 'currency' => $currency, 'happened_on' => '2027-01-01', 'note' => 'x']));
+
+        $entry($new, 'received', 5000);
+        $entry($new, 'deducted', 1500);
+        $entry($new, 'received', 40000, 'KHR');
+        $entry($old, 'received', 6000);
+        $entry($running, 'received', 5000);
+        $entry($settled, 'received', 5000);
+        $refund = $entry($settled, 'refunded', 5000);
+        [$other] = $this->business('Other');
+        $foreign = $this->lease($other, start: true);
+        $this->within($other, fn () => $foreign->deposits()->create(['type' => 'received', 'amount' => 1, 'currency' => 'USD', 'happened_on' => '2027-01-01']));
+        DB::table('leases')->where('id', $foreign->id)->update(['status' => 'ended', 'ended_on' => '2027-01-01']);
+
+        $this->home()->assertInertia(fn (Page $page) => $page->where('dashboard.deposits.count', 2)->has('dashboard.deposits.leases', 2)
+            ->where('dashboard.deposits.leases.0.id', $old->ulid)->where('dashboard.deposits.leases.0.ended_on', '2027-01-10')
+            ->where('dashboard.deposits.leases.1.held', [['amount' => 3500, 'currency' => 'USD'], ['amount' => 40000, 'currency' => 'KHR']]));
+
+        // A refund entered by mistake: the money is held again.
+        $this->post("/deposits/{$refund->ulid}/void", ['reason' => 'Not paid yet'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->home()->assertInertia(fn (Page $page) => $page->where('dashboard.deposits.count', 3)->where('dashboard.deposits.leases.0.id', $settled->ulid));
+
+        // Giving the money back takes it off the list.
+        $this->post("/leases/{$old->ulid}/deposits", ['type' => 'refunded', 'amount' => '60', 'currency' => 'USD', 'happened_on' => '2027-02-01'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->home()->assertInertia(fn (Page $page) => $page->where('dashboard.deposits.count', 2));
+    }
+
     public function test_caretakers_get_no_dashboard_and_managers_do(): void
     {
         $building = $this->building($this->account);

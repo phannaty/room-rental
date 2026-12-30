@@ -472,6 +472,8 @@
     "todo_ending": "{renter} ({room}): lease ends {date}",
     "todo_ended": "{renter} ({room}): agreed end was {date}",
     "todo_more_ending": "And {count} more leases ending soon",
+    "todo_deposit": "{renter} ({room}): left {date}, you still hold a deposit of {amount}",
+    "todo_more_deposits": "And {count} more deposits to settle",
     "todo_none": "Nothing to do now.",
     "money_received": "Money received",
     "money_received_help": "Last 6 months, all payments shown in dollars",

@@ -3,8 +3,10 @@
 namespace App\Support;
 
 use App\Enums\Currency;
+use App\Enums\DepositType;
 use App\Enums\LeaseStatus;
 use App\Models\Building;
+use App\Models\DepositEntry;
 use App\Models\Lease;
 use App\Models\Payment;
 use Carbon\CarbonImmutable;
@@ -31,6 +33,7 @@ class Dashboard
             'received' => $this->received($today),
             'to_bill' => $this->toBill($today),
             'ending' => $this->ending($active, $today),
+            'deposits' => $this->depositsHeld(),
             'payments' => $this->latestPayments(),
             'setup' => $this->setup($buildings),
         ];
@@ -101,6 +104,31 @@ class Dashboard
                 'ends_on' => $lease->ends_on,
                 'past' => $lease->ends_on < $today,
             ])->values()->all(),
+        ];
+    }
+
+    /** Ended leases whose deposit is not refunded or deducted yet, the oldest first. */
+    private function depositsHeld(): array
+    {
+        // The same sum as Lease::depositBalance(), for all leases at once.
+        $sum = 'sum(case when type = ? then amount else -amount end)';
+        $received = DepositType::Received->value;
+        $held = DepositEntry::valid()->whereHas('lease', fn ($lease) => $lease->where('status', LeaseStatus::Ended))
+            ->groupBy('lease_id', 'currency')->orderByDesc('currency')
+            ->selectRaw("lease_id, currency, {$sum} as held", [$received])->havingRaw("{$sum} > 0", [$received])
+            ->toBase()->get()->groupBy('lease_id');
+
+        return [
+            'count' => $held->count(),
+            'leases' => Lease::whereKey($held->keys())->with(['room.building', 'mainRenter'])
+                ->orderBy('ended_on')->orderBy('id')->limit(self::ROWS)->get()
+                ->map(fn (Lease $lease) => [
+                    'id' => $lease->ulid,
+                    'renter' => $lease->mainRenter->name,
+                    'room' => $lease->room->title(),
+                    'ended_on' => $lease->ended_on,
+                    'held' => $held[$lease->id]->map(fn (object $row) => ['amount' => (int) $row->held, 'currency' => $row->currency])->all(),
+                ])->all(),
         ];
     }
 

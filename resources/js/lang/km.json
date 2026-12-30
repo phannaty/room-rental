@@ -472,6 +472,8 @@
     "todo_ending": "{renter} ({room})៖ កិច្ចសន្យាចប់ {date}",
     "todo_ended": "{renter} ({room})៖ កិច្ចសន្យាផុតកំណត់ {date}",
     "todo_more_ending": "និងកិច្ចសន្យា {count} ទៀតជិតចប់",
+    "todo_deposit": "{renter} ({room})៖ បានចាកចេញ {date} អ្នកនៅកាន់ប្រាក់កក់ {amount}",
+    "todo_more_deposits": "និងប្រាក់កក់ {count} ទៀតដែលត្រូវដោះស្រាយ",
     "todo_none": "ឥឡូវគ្មានអ្វីត្រូវធ្វើទេ។",
     "money_received": "ប្រាក់ទទួលបាន",
     "money_received_help": "6 ខែចុងក្រោយ គិតជាដុល្លារ",

@@ -35,7 +35,7 @@ const setup = computed(() => {
 });
 
 const todo = computed(() => {
-    const { to_bill: toBill, ending } = props.dashboard;
+    const { to_bill: toBill, ending, deposits } = props.dashboard;
 
     return [
         props.owed.overdue && { key: 'overdue', href: '/debts', text: t('todo_overdue', { count: props.owed.overdue }), urgent: true },
@@ -45,9 +45,20 @@ const todo = computed(() => {
             href: `/leases/${lease.id}`,
             text: t(lease.past ? 'todo_ended' : 'todo_ending', { renter: lease.renter, room: lease.room, date: day(lease.ends_on, locale()) }),
         })),
+        ...deposits.leases.map((lease) => ({
+            key: lease.id,
+            href: `/leases/${lease.id}`,
+            text: t('todo_deposit', {
+                renter: lease.renter,
+                room: lease.room,
+                amount: lease.held.map((part) => money(part.amount, part.currency)).join(' + '),
+                date: day(lease.ended_on, locale()),
+            }),
+        })),
     ].filter(Boolean);
 });
 const moreEnding = computed(() => props.dashboard.ending.count - props.dashboard.ending.leases.length);
+const moreDeposits = computed(() => props.dashboard.deposits.count - props.dashboard.deposits.leases.length);
 </script>
 
 <template>
@@ -121,6 +132,7 @@ const moreEnding = computed(() => props.dashboard.ending.count - props.dashboard
                         </Link>
                     </li>
                     <li v-if="moreEnding > 0" class="py-3 text-soft">{{ t('todo_more_ending', { count: moreEnding }) }}</li>
+                    <li v-if="moreDeposits > 0" class="py-3 text-soft">{{ t('todo_more_deposits', { count: moreDeposits }) }}</li>
                 </ul>
                 <p v-else class="text-soft">{{ t('todo_none') }}</p>
             </section>
