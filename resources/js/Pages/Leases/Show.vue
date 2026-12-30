@@ -61,7 +61,7 @@ const cancel = () => window.confirm(t('cancel_draft_confirm')) && router.delete(
                 <h2 class="text-lg">{{ t('move_in') }}</h2>
                 <p class="mb-4 text-sm text-soft">{{ t('move_in_help') }}</p>
                 <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="start.post(`${url}/start`)">
-                    <Field v-for="type in ['electricity', 'water']" :key="type" v-model="start[type]" :label="`${t(type)} (${t(`unit_${type}`)})`" :error="start.errors[type]" inputmode="numeric" autocomplete="off" :optional="!meters.includes(type)" :required="meters.includes(type)" />
+                    <Field v-for="type in meters" :key="type" v-model="start[type]" :label="`${t(type)} (${t(`unit_${type}`)})`" :error="start.errors[type]" inputmode="numeric" autocomplete="off" required />
                     <Field v-model="start.vehicles" :label="t('vehicles')" :error="start.errors.vehicles" type="number" min="0" max="50" required />
                     <Field v-model="start.bills_from" :label="t('bills_from')" :error="start.errors.bills_from" :help="t('bills_from_help')" type="date" :min="lease.starts_on" required />
                     <div><button class="btn" :disabled="start.processing">{{ t('start_lease') }}</button></div>
@@ -89,7 +89,7 @@ const cancel = () => window.confirm(t('cancel_draft_confirm')) && router.delete(
                 <form class="max-w-lg space-y-4" @submit.prevent="end.post(`${url}/end`)">
                     <p>{{ t('end_lease_help') }}</p>
                     <Field v-model="end.ended_on" :label="t('ended_on')" :error="end.errors.ended_on" type="date" :max="today" required />
-                    <Field v-for="type in ['electricity', 'water']" :key="type" v-model="end[type]" :label="`${t('last_number')}: ${t(type)} (${t(`unit_${type}`)})`" :error="end.errors[type]" inputmode="numeric" autocomplete="off" :optional="!meters.includes(type)" :required="meters.includes(type)" />
+                    <Field v-for="type in meters" :key="type" v-model="end[type]" :label="`${t('last_number')}: ${t(type)} (${t(`unit_${type}`)})`" :error="end.errors[type]" inputmode="numeric" autocomplete="off" required />
                     <button class="btn" :disabled="end.processing">{{ t('end_lease') }}</button>
                 </form>
             </Fold>

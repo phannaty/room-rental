@@ -23,6 +23,7 @@ const canManage = usePage().props.account.can_manage_property;
             {{ t('usual_rent', { rent: money(room.rent, room.currency) }) }}
             <span v-if="room.status !== 'active'" class="font-semibold text-repair">· {{ t(`status_${room.status}`) }}</span>
             <span v-else-if="!room.occupied" class="font-semibold">· {{ t('vacant') }}</span>
+            <span v-for="type in room.direct" :key="type" class="block">{{ t(type) }}: {{ t(`${type}_direct`) }}</span>
         </p>
 
         <h2 class="mb-2 text-lg">{{ t('leases') }}</h2>

@@ -4,11 +4,13 @@ namespace App\Models;
 
 use App\Enums\Currency;
 use App\Enums\LeaseStatus;
+use App\Enums\MeterType;
 use App\Enums\RoomStatus;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToAccount;
 use App\Models\Concerns\HasPublicId;
 use App\Support\Money;
+use App\Support\Today;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,6 +48,51 @@ class Room extends Model
     public function activeLease(): HasOne
     {
         return $this->hasOne(Lease::class)->where('status', LeaseStatus::Active);
+    }
+
+    public function meterRules(): HasMany
+    {
+        return $this->hasMany(RoomMeter::class);
+    }
+
+    /** What this room pays the landlord by meter on a date: the building's prices, without what it pays directly. */
+    public function meterPrices(string $date): array
+    {
+        return array_filter(
+            $this->building->meterPrices($date),
+            fn (string $type) => $this->lastMeterRule(MeterType::from($type), $date)->is_billed ?? true,
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /** Meters to read: billed today, or from a later date. */
+    public function meterTypes(): array
+    {
+        $today = $this->meterPrices(Today::date());
+
+        return array_values(array_filter(
+            $this->building->meterTypes(),
+            fn (string $type) => isset($today[$type]) || ($this->lastMeterRule(MeterType::from($type))->is_billed ?? true),
+        ));
+    }
+
+    /** The newest rule, or the one that applies on a date. Null means the room follows its building. */
+    public function lastMeterRule(MeterType $type, ?string $date = null): ?RoomMeter
+    {
+        return $this->meterRules
+            ->filter(fn (RoomMeter $rule) => $rule->type === $type && ($date === null || $rule->starts_on <= $date))
+            ->sortBy('id')->last();
+    }
+
+    /** Put a meter on the invoice, or take it off, from a date on. Nothing happens when it is the same. */
+    public function changeMeter(MeterType $type, bool $isBilled, string $from): void
+    {
+        if (($this->lastMeterRule($type)->is_billed ?? true) === $isBilled) {
+            return;
+        }
+
+        $this->meterRules()->create(['type' => $type, 'is_billed' => $isBilled, 'starts_on' => $from, 'created_by' => auth()->id()]);
+        $this->load('meterRules');
     }
 
     public function title(): string

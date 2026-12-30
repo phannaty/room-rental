@@ -40,6 +40,7 @@ const floorName = (floor) =>
         <div v-if="rooms.length" class="mb-6 flex flex-wrap gap-2">
             <Link :href="`/buildings/${building.id}/readings`" class="btn-quiet">{{ t('read_meters') }}</Link>
             <Link v-if="canManage" :href="`/buildings/${building.id}/invoices`" class="btn-quiet">{{ t('invoices') }}</Link>
+            <Link v-if="canManage" :href="`/buildings/${building.id}/direct-rooms`" class="btn-quiet">{{ t('direct_rooms') }}</Link>
         </div>
 
         <section v-for="[floor, list] in floors" :key="floor" class="mb-7">

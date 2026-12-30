@@ -34,12 +34,15 @@ class AccountIsolationTest extends TestCase
         $this->put("/buildings/{$building->ulid}", $form)->assertNotFound();
         $this->delete("/buildings/{$building->ulid}")->assertNotFound();
         $this->get("/buildings/{$building->ulid}/rooms/create")->assertNotFound();
+        $this->get("/buildings/{$building->ulid}/direct-rooms")->assertNotFound();
+        $this->put("/buildings/{$building->ulid}/direct-rooms", ['starts_on' => '2027-01-01', 'changes' => [['room' => $room->ulid, 'type' => 'water', 'direct' => true]]])->assertNotFound();
         $this->post("/buildings/{$building->ulid}/rooms", $this->roomForm())->assertNotFound();
         $this->get("/rooms/{$room->ulid}/edit")->assertNotFound();
         $this->put("/rooms/{$room->ulid}", $this->roomForm(['number' => '1', 'status' => 'active']))->assertNotFound();
 
         $this->assertDatabaseHas('buildings', ['id' => $building->id, 'name' => 'House A']);
         $this->assertDatabaseCount('rooms', 1);
+        $this->assertDatabaseCount('room_meters', 0);
     }
 
     public function test_leases_renters_money_and_files_of_another_business_are_not_found(): void

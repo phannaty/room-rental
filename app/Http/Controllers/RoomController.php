@@ -12,6 +12,7 @@ use App\Support\CurrentAccount;
 use App\Support\Digits;
 use App\Support\Money;
 use App\Support\RoomLimit;
+use App\Support\Today;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,7 @@ class RoomController extends Controller
     public function show(Room $room, CurrentAccount $current): Response
     {
         $canManage = $current->membership()->canManageProperty();
+        $today = Today::date();
         $leases = $room->leases()->visible()->with('mainRenter')->latest('starts_on')->latest('id')->get();
 
         return Inertia::render('Rooms/Show', [
@@ -76,6 +78,8 @@ class RoomController extends Controller
                 'rent' => $room->default_rent,
                 'currency' => $room->currency,
                 'status' => $room->status,
+                // Only when it differs from the building.
+                'direct' => array_keys(array_diff_key($room->building->meterPrices($today), $room->meterPrices($today))),
                 'occupied' => $leases->contains('status', LeaseStatus::Active),
             ],
             'leases' => $leases->map(fn (Lease $lease) => [

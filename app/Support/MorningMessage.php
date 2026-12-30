@@ -100,7 +100,7 @@ class MorningMessage
     private function meters(CarbonImmutable $today): array
     {
         $leases = Lease::where('status', LeaseStatus::Active)->whereNotNull('bills_from')->where('bills_from', '<=', $today->toDateString())
-            ->with('room.building')->withMax(['invoices as billed_until' => fn ($invoice) => $invoice->valid()], 'period_to')->get()
+            ->with(['room.building.prices', 'room.meterRules'])->withMax(['invoices as billed_until' => fn ($invoice) => $invoice->valid()], 'period_to')->get()
             ->filter(fn (Lease $lease) => $this->daysLeft($lease, $today) <= InvoiceMaker::EARLY_READING_DAYS);
         Meters::load($leases);
         $leases = $leases->filter(function (Lease $lease) use ($today) {

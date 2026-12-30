@@ -95,7 +95,7 @@ class LeaseController extends Controller
                 'rent_now' => $lease->rentOn($today),
                 ...$lease->only(['starts_on', 'ends_on', 'ended_on', 'currency', 'status', 'is_special', 'certified_on', 'rent_locked_until', 'vehicles']),
             ],
-            'meters' => $lease->room->building->meterTypes(),
+            'meters' => $lease->room->meterTypes(),
             'readings' => $lease->readings()->latest('read_on')->latest('id')->limit(24)->get()->map(fn (MeterReading $reading) => [
                 'id' => $reading->ulid,
                 ...$reading->only(['type', 'value', 'read_on', 'is_start']),
@@ -278,7 +278,7 @@ class LeaseController extends Controller
     /** A meter that is billed must be read. Another meter may be. */
     private function readingRules(Request $request, Lease $lease): array
     {
-        $billed = $lease->room->building->meterTypes();
+        $billed = $lease->room->meterTypes();
         $rules = [];
 
         foreach (MeterType::cases() as $type) {

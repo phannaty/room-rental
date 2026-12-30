@@ -23,16 +23,19 @@ class MeterReadingController extends Controller
     /** All rented rooms of a building on one screen. Caretakers use this too. */
     public function index(Building $building): Response
     {
-        $leases = $this->rented($building);
+        [$leases, $direct] = $this->rented($building)->partition(fn (Lease $lease) => $lease->room->meterTypes() !== []);
 
         return Inertia::render('Meters/Index', [
             'building' => ['id' => $building->ulid, 'name' => $building->name],
             'types' => $building->meterTypes(),
             'today' => Today::date(),
+            // Rooms with nothing to read, so nobody thinks they are missing.
+            'direct' => $direct->pluck('room.number')->values(),
             'rooms' => $leases->map(fn (Lease $lease) => [
                 'lease' => $lease->ulid,
                 'number' => $lease->room->number,
                 'renter' => $lease->mainRenter->name,
+                'types' => $lease->room->meterTypes(),
                 'last' => collect(MeterType::cases())->mapWithKeys(function (MeterType $type) use ($lease) {
                     $last = $lease->readings->where('voided_at', null)->where('type', $type)->sortBy([['read_on', 'asc'], ['id', 'asc']])->last();
 
@@ -135,7 +138,7 @@ class MeterReadingController extends Controller
     {
         return Lease::where('status', LeaseStatus::Active)
             ->whereHas('room', fn ($room) => $room->where('building_id', $building->id))
-            ->with(['room', 'mainRenter', 'readings'])->get()
+            ->with(['room.building.prices', 'room.meterRules', 'mainRenter', 'readings'])->get()
             ->sortBy('room.number', SORT_NATURAL);
     }
 }

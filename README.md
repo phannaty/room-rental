@@ -104,6 +104,7 @@ GitHub also runs the tests on SQLite and PostgreSQL after every push, and checks
 
 - Each building has its own electricity price (per kWh) and water price (per m³), in riel or dollars
 - If renters pay EDC or the water company directly, the building form asks this. Then there is no meter to read and no line on the invoice
+- In a mixed building, the page "Rooms that pay directly" marks the rooms that pay EDC or the water company themselves, for each meter and from a date
 - A new meter price starts on a date. Each month uses the price of its last day
 - Move-in day: read both meters and count the vehicles, then the lease starts
 - Read all meters of a building on one screen. Caretakers can do this too

@@ -24,6 +24,7 @@ use App\Http\Controllers\RenterController;
 use App\Http\Controllers\RenterMergeController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\RoomMeterController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TelegramController;
 use App\Http\Middleware\EnsureAdminCode;
@@ -88,6 +89,8 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('can:manage-property')->group(function () {
             Route::resource('buildings', BuildingController::class)->except(['index', 'show']);
+            Route::get('buildings/{building}/direct-rooms', [RoomMeterController::class, 'edit'])->name('direct-rooms.edit');
+            Route::put('buildings/{building}/direct-rooms', [RoomMeterController::class, 'update'])->name('direct-rooms.update');
             Route::get('buildings/{building}/rooms/create', [RoomController::class, 'create'])->name('rooms.create');
             Route::post('buildings/{building}/rooms', [RoomController::class, 'store'])->name('rooms.store');
             Route::get('rooms/{room}/edit', [RoomController::class, 'edit'])->name('rooms.edit');

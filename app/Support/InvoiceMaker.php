@@ -39,7 +39,7 @@ class InvoiceMaker
     {
         $today = Today::date();
 
-        return Lease::unbilled()->with('room.building')
+        return Lease::unbilled()->with(['room.building.prices', 'room.meterRules'])
             ->withMax(['invoices as billed_until' => fn ($invoice) => $invoice->valid()], 'period_to')->get()
             ->filter(function (Lease $lease) use ($today) {
                 $period = $this->nextPeriod($lease);
@@ -166,7 +166,7 @@ class InvoiceMaker
         $since = CarbonImmutable::parse($period['to'])->subDays(self::EARLY_READING_DAYS)->toDateString();
         $lines = [];
 
-        foreach ($lease->room->building->meterPrices($period['to']) as $type => $price) {
+        foreach ($lease->room->meterPrices($period['to']) as $type => $price) {
             $usage = Meters::usage($lease, MeterType::from($type), max($since, $period['from']));
 
             if ($usage === null) {

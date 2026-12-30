@@ -153,7 +153,7 @@ class InvoiceController extends Controller
     {
         return Lease::unbilled()
             ->whereHas('room', fn ($room) => $room->where('building_id', $building->id))
-            ->with(['room.building.prices', 'mainRenter', 'rents'])
+            ->with(['room.building.prices', 'room.meterRules', 'mainRenter', 'rents'])
             ->withMax(['invoices as billed_until' => fn ($invoice) => $invoice->valid()], 'period_to')->get()
             ->sortBy('room.number', SORT_NATURAL);
     }
