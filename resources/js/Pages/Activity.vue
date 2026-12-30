@@ -1,7 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import AppLayout from '../Layouts/AppLayout.vue';
-import { day, dateTime } from '../lib/format';
+import { day, dateTime, monthYear } from '../lib/format';
 import { locale, t } from '../lib/i18n';
 
 defineProps({ logs: Array, newer: String, older: String });
@@ -9,6 +9,7 @@ defineProps({ logs: Array, newer: String, older: String });
 // Show a stored code such as "repair" in the reader's language.
 function show(action, field, value) {
     if (value === null || value === undefined || value === '') return t('empty_value');
+    if (field === 'month') return monthYear(value, locale());
     if (field === 'language') return t(`language_${value}`);
     if (field === 'role') return t(`role_${value}`);
     if (['is_special', 'reminders'].includes(field)) return t(Number(value) ? 'yes' : 'no');

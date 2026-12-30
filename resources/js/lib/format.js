@@ -40,6 +40,13 @@ export function monthName(value, locale) {
     return locale === 'km' ? khmerMonths[month - 1] : new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, month - 1, 1)));
 }
 
+/** "2026-12" becomes "December 2026", or the same in Khmer. */
+export function monthYear(value, locale) {
+    const [year, month] = value.split('-').map(Number);
+
+    return locale === 'km' ? `${khmerMonths[month - 1]} ${year}` : new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
 /** Short dollars for a small space: "$950", "$12.5K". */
 export function shortDollars(cents) {
     const dollars = cents / 100;

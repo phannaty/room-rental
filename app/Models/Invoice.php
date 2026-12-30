@@ -53,15 +53,16 @@ class Invoice extends Model
     /** Less than 50 riel left is only rounding, so the invoice is paid. In 1/100 riel. */
     private const ROUNDING = 5000;
 
-    /** Load what was paid together with a list of invoices. */
-    public function scopeWithPaid(Builder $query): void
+    /** Load what was paid together with a list of invoices. With a date: only what was paid by that day. */
+    public function scopeWithPaid(Builder $query, ?string $by = null): void
     {
-        $query->withSum(['payments as paid_value' => fn ($payment) => $payment->valid()], 'value');
+        $query->withSum(['payments as paid_value' => fn ($payment) => $payment->valid()->when($by, fn ($paid) => $paid->where('paid_on', '<=', $by))], 'value');
     }
 
-    public function scopeUnpaid(Builder $query): void
+    public function scopeUnpaid(Builder $query, ?string $by = null): void
     {
-        $query->whereRaw('invoices.subtotal_usd * invoices.exchange_rate + invoices.subtotal_khr * 100 - (select coalesce(sum(payments.value), 0) from payments where payments.invoice_id = invoices.id and payments.voided_at is null) >= ?', [self::ROUNDING]);
+        $day = $by ? ' and payments.paid_on <= ?' : '';
+        $query->whereRaw("invoices.subtotal_usd * invoices.exchange_rate + invoices.subtotal_khr * 100 - (select coalesce(sum(payments.value), 0) from payments where payments.invoice_id = invoices.id and payments.voided_at is null{$day}) >= ?", [...($by ? [$by] : []), self::ROUNDING]);
     }
 
     /** An amount in 1/100 riel at this invoice's rate: exact for both currencies. */

@@ -163,7 +163,10 @@ const moreDeposits = computed(() => props.dashboard.deposits.count - props.dashb
 
         <template v-if="dashboard && !setup">
             <section class="panel mb-4">
-                <h2 class="text-lg">{{ t('money_received') }}</h2>
+                <div class="flex flex-wrap items-center justify-between gap-x-4">
+                    <h2 class="text-lg">{{ t('money_received') }}</h2>
+                    <Link href="/report" class="link inline-flex min-h-11 items-center">{{ t('monthly_report') }} →</Link>
+                </div>
                 <template v-if="hasMoney">
                     <p class="mb-4 text-sm text-soft">{{ t('money_received_help') }}</p>
                     <MoneyChart :months="dashboard.received" />

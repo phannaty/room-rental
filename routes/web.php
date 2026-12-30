@@ -19,6 +19,7 @@ use App\Http\Controllers\MeterReadingController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RenterController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TelegramController;
@@ -112,6 +113,8 @@ Route::middleware('auth')->group(function () {
             Route::post('buildings/{building}/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
             Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
             Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->name('invoices.void');
+            Route::get('report', [ReportController::class, 'show'])->name('report');
+            Route::get('report/download', [ReportController::class, 'download'])->name('report.download')->middleware('throttle:30,1');
             Route::get('debts', [PaymentController::class, 'debts'])->name('debts');
             Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('payments.store');
             Route::post('payments/{payment}/void', [PaymentController::class, 'void'])->name('payments.void');
