@@ -45,6 +45,11 @@ class Invoice extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(InvoiceReminder::class);
+    }
+
     /** Less than 50 riel left is only rounding, so the invoice is paid. In 1/100 riel. */
     private const ROUNDING = 5000;
 

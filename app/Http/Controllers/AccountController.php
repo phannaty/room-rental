@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\CurrentAccount;
 use App\Support\Money;
 use App\Support\Phone;
+use App\Support\Telegram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -86,16 +87,18 @@ class AccountController extends Controller
         return back();
     }
 
-    public function edit(): Response
+    public function edit(Telegram $telegram): Response
     {
         $account = $this->current->account();
 
         return Inertia::render('Accounts/Settings', [
+            'telegram' => $telegram->ready(),
             'khqr' => collect(Currency::cases())->mapWithKeys(fn (Currency $currency) => [$currency->value => $account->khqrPath($currency) !== null]),
             'business' => [
                 'name' => $account->name,
                 'phone' => Phone::display($account->phone),
                 'language' => $account->language,
+                'reminders' => $account->reminders,
                 'invoice_currency' => $account->invoice_currency,
                 'exchange_rate' => $account->exchange_rate,
             ],
@@ -114,6 +117,7 @@ class AccountController extends Controller
             'phone' => ['nullable', 'string', 'starts_with:+'],
             // The language renters read on Telegram. Each person picks their own for the app.
             'language' => ['sometimes', 'required', Rule::in(SetLocale::LANGUAGES)],
+            'reminders' => ['sometimes', 'required', 'boolean'],
             'invoice_currency' => ['required', Rule::enum(Currency::class)],
             // The limits catch typing mistakes such as 41 or 41000.
             'exchange_rate' => ['nullable', 'integer', 'between:1000,10000'],

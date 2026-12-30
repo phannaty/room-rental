@@ -11,7 +11,7 @@ function show(action, field, value) {
     if (value === null || value === undefined || value === '') return t('empty_value');
     if (field === 'language') return t(`language_${value}`);
     if (field === 'role') return t(`role_${value}`);
-    if (field === 'is_special') return t(Number(value) ? 'yes' : 'no');
+    if (['is_special', 'reminders'].includes(field)) return t(Number(value) ? 'yes' : 'no');
     if (field === 'method') return t(`method_${value}`);
     if (field === 'basis') return t(`basis_${value}`);
     if (field === 'type') return t(action.startsWith('meter_') ? value : `deposit_${value}`);

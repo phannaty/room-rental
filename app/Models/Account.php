@@ -18,11 +18,11 @@ class Account extends Model
 {
     use Auditable, HasPublicId;
 
-    protected $fillable = ['name', 'phone', 'invoice_currency', 'exchange_rate', 'language'];
+    protected $fillable = ['name', 'phone', 'invoice_currency', 'exchange_rate', 'language', 'reminders'];
 
-    protected $attributes = ['status' => 'active'];
+    protected $attributes = ['status' => 'active', 'reminders' => false];
 
-    protected $casts = ['invoice_currency' => Currency::class, 'exchange_rate' => 'integer'];
+    protected $casts = ['invoice_currency' => Currency::class, 'exchange_rate' => 'integer', 'reminders' => 'boolean'];
 
     public function khqrPath(Currency $currency): ?string
     {
@@ -69,7 +69,7 @@ class Account extends Model
 
     protected function auditFields(): array
     {
-        return ['name', 'phone', 'language', 'invoice_currency', 'exchange_rate'];
+        return ['name', 'phone', 'language', 'invoice_currency', 'exchange_rate', 'reminders'];
     }
 
     protected function auditLabel(): string

@@ -85,6 +85,7 @@ class InvoiceController extends Controller
                 'ready' => $telegram->ready(),
                 'connected' => $invoice->lease->mainRenter->telegram_chat_id !== null,
                 'renter' => $invoice->lease->mainRenter->ulid,
+                'reminded_at' => $invoice->reminders()->whereNotNull('sent_at')->latest('sent_at')->first()?->sent_at->toIso8601String(),
                 'sent_at' => AuditLog::where('action', 'invoice.sent')->where('record_id', $invoice->id)->latest('id')->first()?->created_at->toIso8601String(),
             ],
             'lines' => $invoice->lines()->orderBy('id')->get()->map(fn (InvoiceLine $line) => [

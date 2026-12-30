@@ -2,11 +2,15 @@
 
 namespace App\Support;
 
+use App\Enums\Currency;
+use App\Models\Account;
+use App\Models\Document;
 use App\Models\Renter;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 /** One bot serves every business. A renter joins by opening a one-time link. */
 class Telegram
@@ -39,6 +43,19 @@ class Telegram
     public function photo(string $chat, string $contents, string $caption): void
     {
         $this->call('sendPhoto', ['chat_id' => $chat, 'caption' => $caption], $contents);
+    }
+
+    /** The landlord's KHQR pictures, so the renter can pay at once. */
+    public function khqr(string $chat, Account $account): void
+    {
+        foreach (Currency::cases() as $currency) {
+            $path = $account->khqrPath($currency);
+            $picture = $path ? Storage::disk(Document::DISK)->get($path) : null;
+
+            if ($picture !== null) {
+                $this->photo($chat, $picture, 'KHQR '.$currency->value);
+            }
+        }
     }
 
     public function call(string $method, array $data = [], ?string $photo = null, int $timeout = 10): mixed

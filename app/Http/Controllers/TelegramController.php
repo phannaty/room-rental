@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Currency;
-use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\Renter;
 use App\Support\CurrentAccount;
@@ -13,7 +11,6 @@ use App\Support\TelegramFailed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -54,7 +51,12 @@ class TelegramController extends Controller
         $invoice->audit('sent');
 
         if (! $invoice->isPaid()) {
-            $this->sendKhqr($chat, $current);
+            try {
+                $this->telegram->khqr($chat, $current->account());
+            } catch (TelegramFailed $error) {
+                report($error);
+                throw ValidationException::withMessages(['telegram' => __('messages.telegram_photo_failed')]);
+            }
         }
 
         return back()->with('success', __('messages.telegram_sent'));
@@ -68,24 +70,5 @@ class TelegramController extends Controller
         $this->telegram->receive($request->json()->all());
 
         return response()->noContent();
-    }
-
-    private function sendKhqr(string $chat, CurrentAccount $current): void
-    {
-        foreach (Currency::cases() as $currency) {
-            $path = $current->account()->khqrPath($currency);
-            $picture = $path ? Storage::disk(Document::DISK)->get($path) : null;
-
-            if ($picture === null) {
-                continue;
-            }
-
-            try {
-                $this->telegram->photo($chat, $picture, 'KHQR '.$currency->value);
-            } catch (TelegramFailed $error) {
-                report($error);
-                throw ValidationException::withMessages(['telegram' => __('messages.telegram_photo_failed')]);
-            }
-        }
     }
 }

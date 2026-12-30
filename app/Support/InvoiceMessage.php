@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\Currency;
 use App\Enums\LineType;
+use App\Enums\ReminderKind;
 use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
@@ -40,5 +41,25 @@ class InvoiceMessage
             },
             $invoice->isPaid() ? null : $say('tg_due', ['date' => $date($invoice->due_on)]),
         ], fn ($line) => $line !== null));
+    }
+
+    /** Short: the renter already has the invoice. */
+    public static function reminder(Invoice $invoice, Account $account, ReminderKind $kind): string
+    {
+        $say = fn (string $key, array $values = []) => __("messages.$key", $values, $account->language);
+        $date = fn (string $day) => CarbonImmutable::parse($day)->format('d/m/Y');
+        $left = $invoice->remaining();
+
+        return implode("\n", [
+            $account->name,
+            $say('tg_remind_'.$kind->value),
+            '',
+            $invoice->code().' · '.$invoice->room_title,
+            $date($invoice->period_from).' – '.$date($invoice->period_to),
+            $say('tg_left', ['usd' => Money::display($left['usd'], Currency::USD), 'khr' => Money::display($left['khr'], Currency::KHR)]),
+            $say('tg_due', ['date' => $date($invoice->due_on)]),
+            '',
+            $say('tg_remind_paid'),
+        ]);
     }
 }

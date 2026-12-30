@@ -13,6 +13,7 @@ const send = () => form.post(`/invoices/${props.invoice.id}/telegram`, { preserv
         <h2 class="mb-2 text-lg">Telegram</h2>
         <template v-if="telegram.connected">
             <p v-if="telegram.sent_at" class="mb-2 text-sm text-soft">{{ t('last_sent', { date: dateTime(telegram.sent_at, locale()) }) }}</p>
+            <p v-if="telegram.reminded_at" class="mb-2 text-sm text-soft">{{ t('last_reminded', { date: dateTime(telegram.reminded_at, locale()) }) }}</p>
             <button type="button" class="btn-quiet" :disabled="form.processing" @click="send">{{ t(telegram.sent_at ? 'send_again' : 'send_telegram') }}</button>
             <p v-if="form.errors.telegram" role="alert" class="mt-2 text-sm font-semibold text-danger">{{ form.errors.telegram }}</p>
         </template>
